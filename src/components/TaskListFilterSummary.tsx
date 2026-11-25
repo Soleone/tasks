@@ -2,7 +2,7 @@ import { Fragment, useRef, type MouseEvent, type ReactElement, type ReactNode } 
 import type { ClassificationToken } from "@/backend/taskText";
 import type { TaskPriority } from "@/backend/taskModel";
 import type { ClassificationOption } from "./taskView";
-import { CategoryFact } from "./TaskRow";
+import { CategoryFact } from "./TaskFacts";
 import { useFilterTuck } from "./useFilterTuck";
 import { lensPhrase, nextDoneWindow, type GoalLens, type ListLens } from "./listLens";
 import { DoneLensGoals, goalLens, WeekDots } from "./GoalRings";
