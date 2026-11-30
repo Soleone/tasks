@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.4](https://github.com/Soleone/tasks/compare/v0.8.3...v0.8.4) (2026-11-30)
+
+### Bug Fixes
+
+* searching pickers ranks names that start with what you type first, so "as" finds asset-browser before tasks ([5ff9893](https://github.com/Soleone/tasks/commit/5ff9893452b946939682f8a041fb545f098a95a9))
+
 ## [0.8.3](https://github.com/Soleone/tasks/compare/v0.8.2...v0.8.3) (2026-11-30)
 
 ### Features
