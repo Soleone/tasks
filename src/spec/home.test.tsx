@@ -681,16 +681,19 @@ describe("hierarchy in a filtered list", () => {
 });
 
 describe("details", () => {
+  // The row's hover peek repeats a hidden description's first line; these look for the shown one.
+  const SHOWN = { ignore: "[data-task-description-peek]" };
+
   test("details.toggle-all: Shift+V shows every task's details; Escape never clears it", async () => {
     await workspace.create("A", { description: "Notes A" });
     await workspace.create("B", { description: "Notes B" });
     const { user } = await workspace.render();
-    expect(screen.queryByText("Notes A")).toBeNull();
+    expect(screen.queryByText("Notes A", SHOWN)).toBeNull();
     await user.keyboard("{Shift>}v{/Shift}");
-    await screen.findByText("Notes A");
-    await screen.findByText("Notes B");
+    await screen.findByText("Notes A", SHOWN);
+    await screen.findByText("Notes B", SHOWN);
     await user.keyboard("{Escape}");
-    expect(screen.queryByText("Notes A")).not.toBeNull();
+    expect(screen.queryByText("Notes A", SHOWN)).not.toBeNull();
   });
 
   test("details.toggle-active: V flips the active task alone and Shift+V resets it", async () => {
@@ -699,16 +702,16 @@ describe("details", () => {
     const { user } = await workspace.render();
     await expectActive("B");
     await user.keyboard("v");
-    await screen.findByText("Notes B");
-    expect(screen.queryByText("Notes A")).toBeNull();
+    await screen.findByText("Notes B", SHOWN);
+    expect(screen.queryByText("Notes A", SHOWN)).toBeNull();
     await user.keyboard("{Shift>}v{/Shift}");
-    await screen.findByText("Notes A");
+    await screen.findByText("Notes A", SHOWN);
     await user.keyboard("v");
-    await waitFor(() => expect(screen.queryByText("Notes B")).toBeNull());
-    expect(screen.queryByText("Notes A")).not.toBeNull();
+    await waitFor(() => expect(screen.queryByText("Notes B", SHOWN)).toBeNull());
+    expect(screen.queryByText("Notes A", SHOWN)).not.toBeNull();
     await user.keyboard("{Shift>}v{/Shift}");
-    await waitFor(() => expect(screen.queryByText("Notes A")).toBeNull());
-    expect(screen.queryByText("Notes B")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("Notes A", SHOWN)).toBeNull());
+    expect(screen.queryByText("Notes B", SHOWN)).toBeNull();
   });
 
   test("details.links: a web address in shown notes opens without selecting the row, and its sentence's punctuation stays outside", async () => {
@@ -732,6 +735,23 @@ describe("details", () => {
     expect(open).toHaveBeenCalledWith("https://example.com/pr/1?a=b", "_blank", expect.any(String));
     await expectActive("Other");
     open.mockRestore();
+  });
+
+  test("details.marker: a hidden description is marked after the title, with its first line as a peek", async () => {
+    await workspace.create("Notes", { description: "- [ ] First line\nSecond line" });
+    await workspace.create("Bare");
+    const { user } = await workspace.render();
+    expect(row("Notes").querySelector("[data-task-has-description]")).not.toBeNull();
+    expect(row("Notes").querySelector("[data-task-description-peek]")?.textContent).toBe(
+      "First line",
+    );
+    expect(row("Bare").querySelector("[data-task-has-description]")).toBeNull();
+    await user.keyboard("{Shift>}v{/Shift}");
+    await waitFor(() =>
+      expect(row("Notes").querySelector("[data-task-description]")).not.toBeNull(),
+    );
+    expect(row("Notes").querySelector("[data-task-has-description]")).toBeNull();
+    expect(row("Notes").querySelector("[data-task-description-peek]")).toBeNull();
   });
 
   test("details.markdown: shown notes format list and checklist items, bold and italic, and leave marks inside words", async () => {

@@ -495,6 +495,49 @@ function TaskRowCategory({
   );
 }
 
+/**
+ * Three short lines after the title of a task with a description, x-height tall and lifted 1px
+ * so they centre on the text. Faint, lifting with the row's hover or keyboard focus.
+ */
+function DescriptionMark(): ReactElement {
+  return (
+    <svg
+      viewBox="0 0 10 7.5"
+      data-task-has-description
+      aria-label="Has a description"
+      role="img"
+      className="ml-[0.45em] inline-block h-[0.5em] w-[0.67em] align-[0.07em] text-muted-foreground/50 transition-colors group-hover/item:text-muted-foreground group-data-active/item:text-muted-foreground"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.2}
+      strokeLinecap="round"
+    >
+      <path d="M.6 .6h8.8M.6 3.75h8.8M.6 6.9h5" />
+    </svg>
+  );
+}
+
+/**
+ * The description's first line, in the room the title line leaves, shown only under the mouse:
+ * the keyboard has `V`, which opens it in place. Its zero basis keeps it from wrapping the title.
+ */
+function DescriptionPeek({ description }: { description: string }): ReactElement {
+  // shortcut: only list and checklist markers are hidden; inline Markdown shows as typed.
+  const firstLine = (description.trim().split(/\r?\n/)[0] ?? "").replace(
+    /^\s*[-*] (\[[ x]\] )?/,
+    "",
+  );
+  return (
+    <span
+      data-task-description-peek
+      aria-hidden="true"
+      className="min-w-0 flex-1 basis-0 truncate pl-3 text-xs text-muted-foreground/70 opacity-0 transition-opacity group-hover/item:opacity-100 motion-reduce:transition-none"
+    >
+      {firstLine}
+    </span>
+  );
+}
+
 function TaskRowTag({
   tag,
   onSelectTag,
@@ -772,16 +815,22 @@ export function TaskRow({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {/* The title's own line box, so tags flow after its last word. The spaces between them,
             unlike margins, drop where a line breaks. */}
-        <div className="text-sm leading-snug wrap-anywhere">
-          <TaskItemTitle className={taskTitleClass(task)}>{task.title}</TaskItemTitle>
-          {variant === "full"
-            ? task.tags.map((tag) => (
-                <Fragment key={tag.slug}>
-                  {" "}
-                  <TaskRowTag tag={tag} onSelectTag={onSelectTag} />
-                </Fragment>
-              ))
-            : null}
+        <div className="flex items-baseline">
+          <div className="min-w-0 text-sm leading-snug wrap-anywhere">
+            <TaskItemTitle className={taskTitleClass(task)}>{task.title}</TaskItemTitle>
+            {variant === "full" && !showDetails && task.description ? <DescriptionMark /> : null}
+            {variant === "full"
+              ? task.tags.map((tag) => (
+                  <Fragment key={tag.slug}>
+                    {" "}
+                    <TaskRowTag tag={tag} onSelectTag={onSelectTag} />
+                  </Fragment>
+                ))
+              : null}
+          </div>
+          {variant === "full" && !showDetails && task.description ? (
+            <DescriptionPeek description={task.description} />
+          ) : null}
         </div>
         {variant === "full" && note ? (
           <p data-task-note className="text-xs text-muted-foreground">
