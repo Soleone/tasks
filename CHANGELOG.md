@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.3](https://github.com/Soleone/tasks/compare/v0.8.2...v0.8.3) (2026-11-30)
+
+### Features
+
+* show faint lines after a task's title when it has a description, with its first line on hover ([dce8aac](https://github.com/Soleone/tasks/commit/dce8aacf91b44ba07a1213075ed34ae593974ee4))
+
 ## [0.8.2](https://github.com/Soleone/tasks/compare/v0.8.1...v0.8.2) (2026-11-25)
 
 ### Features
