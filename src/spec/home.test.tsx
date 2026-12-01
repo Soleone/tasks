@@ -811,6 +811,17 @@ describe("details", () => {
     expect(row("Notes").querySelector("[data-task-description-peek]")).toBeNull();
   });
 
+  test("details.image-marker: a task with images is marked after the title while details are hidden", async () => {
+    await workspace.create("Pictured", { attachments: [await workspace.storeImage(1)] });
+    await workspace.create("Bare");
+    const { user } = await workspace.render();
+    expect(row("Pictured").querySelector("[data-task-has-images]")).not.toBeNull();
+    expect(row("Bare").querySelector("[data-task-has-images]")).toBeNull();
+    await user.keyboard("{Shift>}v{/Shift}");
+    await waitFor(() => expect(row("Pictured").querySelector("[data-task-images]")).not.toBeNull());
+    expect(row("Pictured").querySelector("[data-task-has-images]")).toBeNull();
+  });
+
   test("details.markdown: shown notes format list and checklist items, bold and italic, and leave marks inside words", async () => {
     await workspace.create("A", {
       description:

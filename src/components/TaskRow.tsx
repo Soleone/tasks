@@ -91,9 +91,13 @@ function TaskRowQueue({
   );
 }
 
+/** Faint marks after the title, lifting with the row's hover or keyboard focus. */
+const TITLE_MARK_CLASS =
+  "ml-[0.45em] inline-block text-muted-foreground/50 transition-colors group-hover/item:text-muted-foreground group-data-active/item:text-muted-foreground";
+
 /**
  * Three short lines after the title of a task with a description, x-height tall and lifted 1px
- * so they centre on the text. Faint, lifting with the row's hover or keyboard focus.
+ * so they centre on the text.
  */
 function DescriptionMark(): ReactElement {
   return (
@@ -102,13 +106,34 @@ function DescriptionMark(): ReactElement {
       data-task-has-description
       aria-label="Has a description"
       role="img"
-      className="ml-[0.45em] inline-block h-[0.5em] w-[0.67em] align-[0.07em] text-muted-foreground/50 transition-colors group-hover/item:text-muted-foreground group-data-active/item:text-muted-foreground"
+      className={cn(TITLE_MARK_CLASS, "h-[0.5em] w-[0.67em] align-[0.07em]")}
       fill="none"
       stroke="currentColor"
       strokeWidth={1.2}
       strokeLinecap="round"
     >
       <path d="M.6 .6h8.8M.6 3.75h8.8M.6 6.9h5" />
+    </svg>
+  );
+}
+
+/** A small picture frame after the title of a task with images, as tall as the description lines. */
+function ImageMark(): ReactElement {
+  return (
+    <svg
+      viewBox="0 0 10 8"
+      data-task-has-images
+      aria-label="Has images"
+      role="img"
+      className={cn(TITLE_MARK_CLASS, "h-[0.54em] w-[0.675em] align-[0.05em]")}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x=".6" y=".6" width="8.8" height="6.8" rx="1.3" />
+      <path d="M1 6.9 3.9 4.1 6.3 6.3M5.6 5.6l1.3-1.1 2.3 2.1" />
     </svg>
   );
 }
@@ -377,6 +402,9 @@ export function TaskRow({
           <div className="min-w-0 text-sm leading-snug wrap-anywhere">
             <TaskItemTitle className={taskTitleClass(task)}>{task.title}</TaskItemTitle>
             {variant === "full" && !showDetails && task.description ? <DescriptionMark /> : null}
+            {variant === "full" && !showDetails && task.attachments.length > 0 ? (
+              <ImageMark />
+            ) : null}
             {variant === "full"
               ? task.tags.map((tag) => (
                   <Fragment key={tag.slug}>
