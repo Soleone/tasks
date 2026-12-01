@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.8.5](https://github.com/Soleone/tasks/compare/v0.8.4...v0.8.5) (2026-12-01)
+
+### Features
+
+* a dragged task lifts and follows the pointer while the rows around it slide aside to show where it lands ([7ad0019](https://github.com/Soleone/tasks/commit/7ad0019eccc6c6dcbfa5eaf78729a5fc1c1262d1))
+* drag a task with the mouse to reorder it among its siblings ([ccc8144](https://github.com/Soleone/tasks/commit/ccc814482c0387961be20d8352cd0681ccaf9ba7))
+* show a faint picture frame after a task's title when it has images ([4fd5104](https://github.com/Soleone/tasks/commit/4fd5104089f3faa27102c82eca28390736eea8a7))
+
+### Bug Fixes
+
+* a dragged task lifts without an outline ([64a5ad7](https://github.com/Soleone/tasks/commit/64a5ad7594deea81d2d1a2881462c7f424a8b027))
+* dragging a task works in any sort, switching to Manual order, and from anywhere on its row ([02ad7fa](https://github.com/Soleone/tasks/commit/02ad7fa4f972ecd27fcea0e9c63cff5c0375de48))
+* prevent backend requests from racing session shutdown ([#183](https://github.com/Soleone/tasks/issues/183)) ([fa3b392](https://github.com/Soleone/tasks/commit/fa3b392f2d66b8e37296eb873a75696fa44f4b30))
+* **theme:** show styled tooltips on the theme picker buttons ([#169](https://github.com/Soleone/tasks/issues/169)) ([5318477](https://github.com/Soleone/tasks/commit/5318477f239e8526e2b7feaec7d8fc4716748684))
+
 ## [0.8.4](https://github.com/Soleone/tasks/compare/v0.8.3...v0.8.4) (2026-11-30)
 
 ### Bug Fixes
