@@ -19,6 +19,31 @@ html[data-task-dragging] * {
   user-select: none;
 }
 
-[data-dragging] {
-  opacity: 0.4;
+/* Siblings slide aside to show where the dragged row lands. */
+[data-drag-shift] {
+  transition: transform 150ms ease-out;
+}
+
+/* The dragged row lifts above the list and follows the pointer, then glides into place. */
+[data-drag-lifted] {
+  position: relative;
+  z-index: 10;
+  border-radius: var(--radius);
+  background: var(--card);
+  scale: 1.01;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 12px 32px rgb(0 0 0 / 0.3);
+  transition:
+    scale 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+
+[data-drag-lifted="settling"] {
+  scale: 1;
+  box-shadow: none;
+  transition:
+    transform 150ms ease-out,
+    scale 150ms ease-out,
+    box-shadow 150ms ease-out;
 }

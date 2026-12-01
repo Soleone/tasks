@@ -11,7 +11,6 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
-  type CSSProperties,
 } from "react";
 import { flushSync } from "react-dom";
 import type { ClassificationToken } from "@/backend/taskText";
@@ -1806,7 +1805,7 @@ export function TaskList({
   const selectionLabel = `${selectionCount} task${selectionCount === 1 ? "" : "s"} selected`;
   const moveSubjectLabel = selectionCount > 1 ? `selected tasks, ${selectionLabel}` : "active task";
   const reorderAvailabilityReason = reorderDisabledReason(activeRow);
-  const rowDrag = useTaskRowDrag({
+  const onRowPointerDown = useTaskRowDrag({
     list,
     plan: (row) => {
       if (composer !== null) return null;
@@ -2059,7 +2058,7 @@ export function TaskList({
           tabIndex={0}
           // While the keyboard bar covers the list's foot, the last row can still scroll above it.
           className={cn(
-            "relative flex min-h-0 w-full flex-1 flex-col gap-2 overflow-x-clip overflow-y-auto overscroll-y-contain outline-none",
+            "flex min-h-0 w-full flex-1 flex-col gap-2 overflow-x-clip overflow-y-auto overscroll-y-contain outline-none",
             touch && composer && "pb-12",
           )}
           onFocus={() => setListFocused(true)}
@@ -2075,19 +2074,6 @@ export function TaskList({
             if (scrollHeight - scrollTop - clientHeight < clientHeight) loadNextPage();
           }}
         >
-          {rowDrag.line ? (
-            <div
-              aria-hidden="true"
-              data-drop-line
-              className="pointer-events-none absolute top-(--drop-top) right-0 left-(--drop-left) z-10 h-0.5 -translate-y-1/2 rounded-full bg-primary"
-              style={
-                {
-                  "--drop-top": `${rowDrag.line.top}px`,
-                  "--drop-left": `${rowDrag.line.left}px`,
-                } as CSSProperties
-              }
-            />
-          ) : null}
           {optimisticTask ? (
             <OptimisticTaskOption
               task={optimisticTask}
@@ -2145,7 +2131,6 @@ export function TaskList({
                     sheenStep={sheenSteps.get(row.task.id)}
                     saved={row.task.id === savedTask?.id ? savedTask.kind : undefined}
                     exitingTaskIds={exitingTaskIds}
-                    dragging={rowDrag.movingIds?.has(row.task.id) ?? false}
                     showDetails={detailsShownFor(row.task.id)}
                     note={lens?.kind === "agents" ? agentNotes.get(row.task.id) : undefined}
                     queuePosition={queuePositions.get(row.task.id)}
@@ -2161,7 +2146,7 @@ export function TaskList({
                     hiddenCategorySlug={categoryFilter?.slug ?? null}
                     taskById={taskById}
                     onClick={handleOptionClick}
-                    onPointerDown={rowDrag.onRowPointerDown}
+                    onPointerDown={onRowPointerDown}
                     contextActions={handleOptionContextActions}
                     onToggleStatus={handleOptionToggleStatus}
                     onToggleExpanded={handleOptionToggleExpanded}

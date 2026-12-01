@@ -41,7 +41,9 @@
   }
 
   [data-goal-arc],
-  [data-learn-ring] {
+  [data-learn-ring],
+  [data-drag-shift],
+  [data-drag-lifted] {
     transition: none;
   }
 

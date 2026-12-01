@@ -588,7 +588,7 @@ describe("reorder", () => {
     const pointer = { button: 0, pointerType: "mouse" };
     fireEvent.pointerDown(row(before[0]), { ...pointer, clientX: 10, clientY: 120 });
     fireEvent.pointerMove(window, { ...pointer, clientX: 10, clientY: 215 });
-    expect(document.querySelector("[data-drop-line]")).not.toBeNull();
+    expect(document.querySelector("[data-drag-lifted]")?.contains(row(before[0]))).toBe(true);
     fireEvent.pointerUp(window, pointer);
     fireEvent.click(row(before[0]));
     const expected = [before[1], before[2], before[0]];
