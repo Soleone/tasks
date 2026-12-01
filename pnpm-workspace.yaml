@@ -17,4 +17,4 @@ peerDependencyRules:
   allowedVersions:
     vite: "*"
 patchedDependencies:
-  release-it@21.1.2: patches/release-it@21.1.2.patch
+  release-it@21.1.3: patches/release-it@21.1.3.patch
