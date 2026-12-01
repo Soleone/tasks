@@ -48,7 +48,7 @@ export function InlineDescription({
   return (
     <MarkdownTextarea
       className={cn(
-        "max-h-80 rounded-none border-0 p-0 text-xs text-foreground/80 caret-primary focus-within:ring-0 md:text-xs [&_textarea]:placeholder:text-muted-foreground/70",
+        "max-h-80 rounded-none border-0 p-0 text-xs text-foreground/80 caret-primary md:text-xs [&_textarea]:placeholder:text-muted-foreground/70",
         className,
       )}
       {...props}
