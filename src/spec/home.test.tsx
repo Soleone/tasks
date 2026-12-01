@@ -568,6 +568,37 @@ describe("reorder", () => {
     reorder.mockRestore();
   });
 
+  test("reorder.drag: dropping a dragged row below another saves it there without opening it", async () => {
+    await seed("A", "B", "C");
+    const { user } = await workspace.render();
+    await user.keyboard("sm");
+    const before = await manualTitles();
+    await expectRows(before);
+    // jsdom has no layout: each row, and the family around it, is 40px tall from y = 100.
+    const layout = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: Element) {
+        const option = this.matches("[role=option]") ? this : this.querySelector("[role=option]");
+        const top = option
+          ? 100 + 40 * screen.getAllByRole("option").indexOf(option as HTMLElement)
+          : 0;
+        const height = option ? 40 : 1000;
+        return DOMRect.fromRect({ x: 0, y: top, width: 600, height });
+      });
+    const pointer = { button: 0, pointerType: "mouse" };
+    fireEvent.pointerDown(row(before[0]), { ...pointer, clientX: 10, clientY: 120 });
+    fireEvent.pointerMove(window, { ...pointer, clientX: 10, clientY: 215 });
+    expect(document.querySelector("[data-drop-line]")).not.toBeNull();
+    fireEvent.pointerUp(window, pointer);
+    fireEvent.click(row(before[0]));
+    const expected = [before[1], before[2], before[0]];
+    await waitFor(async () => expect(await manualTitles()).toEqual(expected));
+    await expectRows(expected);
+    await expectActive(before[0]);
+    expect(screen.queryByRole("group", { name: /^Editing/ })).toBeNull();
+    layout.mockRestore();
+  });
+
   test("reorder.mouse: the Reorder button opens move controls, closed by default", async () => {
     await seed("A", "B");
     const { user } = await workspace.render();

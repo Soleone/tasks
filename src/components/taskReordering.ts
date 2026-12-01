@@ -6,6 +6,8 @@ export type TaskMovePlacement = Extract<
   TaskReorderPlacement,
   { beforeId: string } | { afterId: string }
 >;
+/** A step or edge from the keyboard and menu, or a drop beside another task. */
+export type TaskMove = TaskMoveDirection | TaskMovePlacement;
 
 export function selectableSiblingRows(
   row: VisibleTaskRow,
@@ -29,11 +31,13 @@ export function selectedRowsForReorder(
 }
 
 export function placementForMove(
-  direction: TaskMoveDirection,
+  direction: TaskMove,
   selected: readonly VisibleTaskRow[],
   rows: readonly VisibleTaskRow[],
 ): TaskMovePlacement | null {
   const scope = selectableSiblingRows(selected[0], rows);
+  if (typeof direction !== "string")
+    return changesOrder(scope, selected, direction) ? direction : null;
   const selectedIds = new Set(selected.map((candidate) => candidate.task.id));
   const isSelected = (candidate: VisibleTaskRow) => selectedIds.has(candidate.task.id);
   const firstSelected = scope.findIndex(isSelected);
@@ -53,6 +57,18 @@ export function placementForMove(
   }
   const next = scope.slice(lastSelected + 1).find((candidate) => !isSelected(candidate));
   return next ? { afterId: next.task.id } : null;
+}
+
+/** Whether placing `moving` beside an unmoving task of `scope` changes the order of `scope`. */
+export function changesOrder(
+  scope: readonly VisibleTaskRow[],
+  moving: readonly VisibleTaskRow[],
+  placement: TaskMovePlacement,
+): boolean {
+  const anchorId = "beforeId" in placement ? placement.beforeId : placement.afterId;
+  if (moving.some((row) => row.task.id === anchorId)) return false;
+  if (!scope.some((row) => row.task.id === anchorId)) return false;
+  return movedTaskRows(scope, moving, placement).some((row, index) => row !== scope[index]);
 }
 
 /** Keep roots and their visible descendants together while a move is being saved. */

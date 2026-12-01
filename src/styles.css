@@ -11,3 +11,14 @@
 @import "./styles/quest-effects.css";
 @import "./styles/motion-preferences.css";
 @import "./styles/app-shell.css";
+
+/* While a task row is dragged (`reorder.drag`), the whole page shows the grab and selects no text. */
+html[data-task-dragging],
+html[data-task-dragging] * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+[data-dragging] {
+  opacity: 0.4;
+}

@@ -82,6 +82,7 @@ Reordering changes manual order, which is saved and shared with the CLI and agen
 | `reorder.switch-sort` | The first reorder while another sort is active | The list switches to Manual order |
 | `reorder.allowed-view` | Reordering outside the default Active view (optionally narrowed to one category), except in the queue lens (`queue.move`) | Nothing moves. A message names the filter to clear |
 | `reorder.children-follow` | A root task moves | Its children move with it. A child never leaves its parent by reordering |
+| `reorder.drag` | Dragging a task row with the mouse or a pen in Manual order | A line shows where it will land among its siblings and dropping moves it there, saved like `reorder.step`. A selected row carries the whole selection; an unselected one moves alone and becomes the active task. A root carries its children. Near the list's top or bottom edge the list scrolls. Escape cancels, and the drop isn't a click. In another sort, nothing moves and a message asks for Manual order. In the queue lens, the task moves in the queue. Touch keeps scrolling and the long-press menu |
 | `reorder.mouse` | The Reorder button beside Details | A popover below the toolbar offers Move up, Move down, Move to beginning and Move to end. It is closed by default and never reflows the page |
 
 ## Hierarchy in a filtered list

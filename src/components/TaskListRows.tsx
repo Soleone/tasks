@@ -1,4 +1,4 @@
-import { memo, type MouseEvent, type ReactElement } from "react";
+import { memo, type MouseEvent, type PointerEvent, type ReactElement } from "react";
 import { Check, ChevronDown, ChevronRight, CirclePlus } from "lucide-react";
 import type { ClassificationToken } from "@/backend/taskText";
 import type { ClassificationOption, TaskView } from "./taskView";
@@ -34,6 +34,8 @@ type TaskOptionProps = {
   sheenStep?: number;
   saved?: SavedTask["kind"];
   exitingTaskIds: ReadonlySet<string>;
+  /** Carried by a drag in progress (`reorder.drag`). */
+  dragging: boolean;
   showDetails: boolean;
   note?: string;
   queuePosition: number | undefined;
@@ -44,6 +46,7 @@ type TaskOptionProps = {
   hiddenCategorySlug: string | null;
   taskById: ReadonlyMap<string, TaskView>;
   onClick: TaskOptionClick;
+  onPointerDown: (row: VisibleTaskRow, event: PointerEvent<HTMLDivElement>) => void;
   contextActions: (row: VisibleTaskRow, index: number) => TaskContextActions;
   onToggleStatus: (task: TaskView) => void;
   onToggleExpanded: (row: VisibleTaskRow) => void;
@@ -64,6 +67,7 @@ export const TaskOption = memo(function TaskOption({
   sheenStep,
   saved,
   exitingTaskIds,
+  dragging,
   showDetails,
   note,
   queuePosition,
@@ -74,6 +78,7 @@ export const TaskOption = memo(function TaskOption({
   hiddenCategorySlug,
   taskById,
   onClick,
+  onPointerDown,
   contextActions,
   onToggleStatus,
   onToggleExpanded,
@@ -106,9 +111,11 @@ export const TaskOption = memo(function TaskOption({
         nested={row.depth === 1}
         data-saved-task={saved}
         data-exiting-task={exitingTaskIds.has(task.id) || undefined}
+        data-dragging={dragging || undefined}
         size="sm"
         state={selected ? "selected" : active ? "active" : row.contextOnly ? "context" : undefined}
         onClick={(event) => onClick(row, index, event)}
+        onPointerDown={(event) => onPointerDown(row, event)}
       >
         <TaskRow
           task={task}

@@ -11,6 +11,7 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
+  type CSSProperties,
 } from "react";
 import { flushSync } from "react-dom";
 import type { ClassificationToken } from "@/backend/taskText";
@@ -62,8 +63,10 @@ import {
   movedTaskRows,
   orderedTaskRows,
   placementForMove,
+  selectableSiblingRows,
   selectedRowsForReorder,
   selectionMembershipMatches,
+  type TaskMove,
   type TaskMoveDirection,
 } from "@/components/taskReordering";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -96,6 +99,7 @@ import type { WeekDay } from "@/useHeaderCounts";
 import { useCategoryPush } from "./useCategoryPush";
 import { useFlashTooltip } from "./useFlashTooltip";
 import { useStableHandler } from "./useStableHandler";
+import { useTaskRowDrag } from "./useTaskRowDrag";
 import { noteFrameEvent } from "@/frameMetrics";
 import type { TaskContextActions } from "./TaskContextMenu";
 
@@ -254,10 +258,21 @@ type DeleteReceipt = {
   key: string;
 };
 
-function boundaryMessage(direction: TaskMoveDirection): string {
-  return direction === "up" || direction === "start"
-    ? "Already at the beginning."
-    : "Already at the end.";
+function boundaryMessage(move: TaskMove): string {
+  if (typeof move !== "string") return "Already there.";
+  return move === "up" || move === "start" ? "Already at the beginning." : "Already at the end.";
+}
+
+function movedMessage(count: number, move: TaskMove): string {
+  const where =
+    move === "start"
+      ? " to the beginning"
+      : move === "end"
+        ? " to the end"
+        : typeof move === "string"
+          ? ` ${move}`
+          : "";
+  return `${count} task${count === 1 ? "" : "s"} moved${where}.`;
 }
 
 const TOGGLE_FEEDBACK_DURATION_MS = 900;
@@ -404,7 +419,7 @@ export function TaskList({
   const [moveControlsOpen, setMoveControlsOpen] = useState(false);
   const reorderPending = useRef<Promise<void> | null>(null);
   const reorderQueue = useRef<
-    { direction: TaskMoveDirection; activeId: string; selectedIds: string[]; filter: string }[]
+    { direction: TaskMove; activeId: string; selectedIds: string[]; filter: string }[]
   >([]);
   const [pendingRowOrder, setPendingRowOrder] = useState<{
     filter: string;
@@ -892,7 +907,7 @@ export function TaskList({
   }
 
   async function performReorder(
-    direction: TaskMoveDirection,
+    direction: TaskMove,
     activeId: string,
     selection: readonly string[],
     filter: string,
@@ -987,7 +1002,7 @@ export function TaskList({
         return false;
       }
       await waitForListRender();
-      const move = `${currentSelected.length} task${currentSelected.length === 1 ? "" : "s"} moved ${direction === "start" ? "to the beginning" : direction === "end" ? "to the end" : direction}.`;
+      const move = movedMessage(currentSelected.length, direction);
       onAnnounce(switchedToManual ? `Switched to manual order. ${move}` : move);
       return true;
     } catch (caught) {
@@ -1032,6 +1047,16 @@ export function TaskList({
       onAnnounce("Selection is limited to one visible sibling scope.");
       return;
     }
+    await queueReorder(direction, active, selected);
+  }
+
+  /** Shows the move at once in Manual order and saves it after the moves before it. */
+  async function queueReorder(
+    direction: TaskMove,
+    active: VisibleTaskRow,
+    selected: VisibleTaskRow[],
+  ): Promise<void> {
+    const rows = visibleRowsRef.current;
     if (sortField === "manual") {
       const placement = placementForMove(direction, selected, rows);
       if (!placement) {
@@ -1781,6 +1806,37 @@ export function TaskList({
   const selectionLabel = `${selectionCount} task${selectionCount === 1 ? "" : "s"} selected`;
   const moveSubjectLabel = selectionCount > 1 ? `selected tasks, ${selectionLabel}` : "active task";
   const reorderAvailabilityReason = reorderDisabledReason(activeRow);
+  const rowDrag = useTaskRowDrag({
+    list,
+    plan: (row) => {
+      if (composer !== null) return null;
+      if (sortField !== "manual") return "Switch to Manual order to drag tasks.";
+      const rows = visibleRowsRef.current;
+      // In the queue, manual order is the queue's own, and one task moves at a time (`queue.move`).
+      if (lens?.kind === "queue")
+        return row.task.queue === null
+          ? null
+          : { moving: [row], scope: rows.filter((candidate) => candidate.task.queue !== null) };
+      const reason = reorderDisabledReason(row);
+      if (reason) return reason;
+      const selection = selectedIdsRef.current;
+      const moving = selection.has(row.task.id)
+        ? selectedRowsForReorder(row, rows, selection)
+        : [row];
+      if (!moving) return "Selection is limited to one visible sibling scope.";
+      return { moving, scope: selectableSiblingRows(row, rows) };
+    },
+    onDrop: (row, moving, placement) => {
+      practice("reorder.step", "pointer");
+      if (lens?.kind === "queue") {
+        void setTaskLevel(row.task, { queue: placement }, "moved in the queue", row.task);
+        return;
+      }
+      if (moving.length === 1) activate(visibleRowsRef.current.indexOf(row));
+      void queueReorder(placement, row, moving);
+    },
+    onRefused: onAnnounce,
+  });
   const editingTaskVisible =
     composer?.mode === "edit" && visibleRows.some((row) => row.task.id === composer.task.id);
   const editingActiveTask = composer?.mode === "edit" && composer.task.id === activeTask?.id;
@@ -2004,7 +2060,7 @@ export function TaskList({
           tabIndex={0}
           // While the keyboard bar covers the list's foot, the last row can still scroll above it.
           className={cn(
-            "flex min-h-0 w-full flex-1 flex-col gap-2 overflow-x-clip overflow-y-auto overscroll-y-contain outline-none",
+            "relative flex min-h-0 w-full flex-1 flex-col gap-2 overflow-x-clip overflow-y-auto overscroll-y-contain outline-none",
             touch && composer && "pb-12",
           )}
           onFocus={() => setListFocused(true)}
@@ -2020,6 +2076,19 @@ export function TaskList({
             if (scrollHeight - scrollTop - clientHeight < clientHeight) loadNextPage();
           }}
         >
+          {rowDrag.line ? (
+            <div
+              aria-hidden="true"
+              data-drop-line
+              className="pointer-events-none absolute top-(--drop-top) right-0 left-(--drop-left) z-10 h-0.5 -translate-y-1/2 rounded-full bg-primary"
+              style={
+                {
+                  "--drop-top": `${rowDrag.line.top}px`,
+                  "--drop-left": `${rowDrag.line.left}px`,
+                } as CSSProperties
+              }
+            />
+          ) : null}
           {optimisticTask ? (
             <OptimisticTaskOption
               task={optimisticTask}
@@ -2077,6 +2146,7 @@ export function TaskList({
                     sheenStep={sheenSteps.get(row.task.id)}
                     saved={row.task.id === savedTask?.id ? savedTask.kind : undefined}
                     exitingTaskIds={exitingTaskIds}
+                    dragging={rowDrag.movingIds?.has(row.task.id) ?? false}
                     showDetails={detailsShownFor(row.task.id)}
                     note={lens?.kind === "agents" ? agentNotes.get(row.task.id) : undefined}
                     queuePosition={queuePositions.get(row.task.id)}
@@ -2092,6 +2162,7 @@ export function TaskList({
                     hiddenCategorySlug={categoryFilter?.slug ?? null}
                     taskById={taskById}
                     onClick={handleOptionClick}
+                    onPointerDown={rowDrag.onRowPointerDown}
                     contextActions={handleOptionContextActions}
                     onToggleStatus={handleOptionToggleStatus}
                     onToggleExpanded={handleOptionToggleExpanded}
