@@ -31,9 +31,7 @@ html[data-task-dragging] * {
   border-radius: var(--radius);
   background: var(--card);
   scale: 1.01;
-  box-shadow:
-    0 0 0 1px var(--border),
-    0 12px 32px rgb(0 0 0 / 0.3);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
   transition:
     scale 150ms ease-out,
     box-shadow 150ms ease-out;
