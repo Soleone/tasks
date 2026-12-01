@@ -599,6 +599,32 @@ describe("reorder", () => {
     layout.mockRestore();
   });
 
+  test("reorder.drag: dropping in another sort switches to Manual with the task beside its drop target", async () => {
+    await seed("A", "B", "C");
+    await workspace.render();
+    await expectRows(["C", "B", "A"]);
+    const layout = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: Element) {
+        const option = this.matches("[role=option]") ? this : this.querySelector("[role=option]");
+        const top = option
+          ? 100 + 40 * screen.getAllByRole("option").indexOf(option as HTMLElement)
+          : 0;
+        return DOMRect.fromRect({ x: 0, y: top, width: 600, height: option ? 40 : 1000 });
+      });
+    const pointer = { button: 0, pointerType: "mouse" };
+    // Drop C (shown first, newest) below B.
+    fireEvent.pointerDown(row("C"), { ...pointer, clientX: 10, clientY: 120 });
+    fireEvent.pointerMove(window, { ...pointer, clientX: 10, clientY: 175 });
+    fireEvent.pointerUp(window, pointer);
+    layout.mockRestore();
+    await waitFor(async () => {
+      const titles = await manualTitles();
+      expect(titles.indexOf("C")).toBe(titles.indexOf("B") + 1);
+    });
+    await waitFor(() => expect(announcements()).toContain("Switched to manual order."));
+  });
+
   test("reorder.mouse: the Reorder button opens move controls, closed by default", async () => {
     await seed("A", "B");
     const { user } = await workspace.render();

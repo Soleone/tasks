@@ -1810,10 +1810,9 @@ export function TaskList({
     list,
     plan: (row) => {
       if (composer !== null) return null;
-      if (sortField !== "manual") return "Switch to Manual order to drag tasks.";
       const rows = visibleRowsRef.current;
       // In the queue, manual order is the queue's own, and one task moves at a time (`queue.move`).
-      if (lens?.kind === "queue")
+      if (lens?.kind === "queue" && sortField === "manual")
         return row.task.queue === null
           ? null
           : { moving: [row], scope: rows.filter((candidate) => candidate.task.queue !== null) };
@@ -1828,7 +1827,7 @@ export function TaskList({
     },
     onDrop: (row, moving, placement) => {
       practice("reorder.step", "pointer");
-      if (lens?.kind === "queue") {
+      if (lens?.kind === "queue" && sortField === "manual") {
         void setTaskLevel(row.task, { queue: placement }, "moved in the queue", row.task);
         return;
       }

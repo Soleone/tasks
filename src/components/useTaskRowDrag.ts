@@ -7,8 +7,11 @@ import { useStableHandler } from "./useStableHandler";
 const DRAG_THRESHOLD_PX = 5;
 /** Within this distance of the list's top or bottom edge, a drag scrolls the list. */
 const EDGE_SCROLL_PX = 48;
-/** Presses on these keep their own meaning instead of dragging the row. */
-const OWN_PRESS = "button, a, input, textarea, [contenteditable='true'], [role='img']";
+/**
+ * Presses here keep their own meaning instead of dragging the row: text being edited, and links,
+ * which the browser drags itself. Buttons on the row still drag, since a click never moves.
+ */
+const OWN_PRESS = "a, input, textarea, select, [contenteditable='true']";
 
 /** What a drag of a row carries and where it can land, both in list order. */
 export type RowDragPlan = { moving: VisibleTaskRow[]; scope: VisibleTaskRow[] };
