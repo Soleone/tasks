@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.6](https://github.com/Soleone/tasks/compare/v0.8.5...v0.8.6) (2026-12-01)
+
+### Features
+
+* a new task saved outside the current filter slides out to the right ([0f5c74b](https://github.com/Soleone/tasks/commit/0f5c74bc2e050d339bec795afe9650b490b27a75))
+
 ## [0.8.5](https://github.com/Soleone/tasks/compare/v0.8.4...v0.8.5) (2026-12-01)
 
 ### Features
