@@ -2094,9 +2094,15 @@ export function TaskList({
             // A lone root stays a plain row to assistive tech; a family is a labeled group.
             // Off-screen families skip layout and paint, so paging in more rows stays smooth.
             // Not while the list turns: edge-on, every family counts as off-screen and goes blank.
+            // Nor while editing one of its tasks: the paint containment clips the editor's suggestions.
             <TaskItemGroup
               key={`run-${run[0].row.task.id}`}
-              className="[contain-intrinsic-size:auto_2.5rem] [content-visibility:auto] in-data-turning:[content-visibility:visible]"
+              className={cn(
+                "[contain-intrinsic-size:auto_2.5rem] [content-visibility:auto] in-data-turning:[content-visibility:visible]",
+                composer?.mode === "edit" &&
+                  run.some(({ row }) => row.task.id === composer.task.id) &&
+                  "[content-visibility:visible]",
+              )}
               role={run.length > 1 ? "group" : "none"}
               aria-label={run.length > 1 ? run[0].row.task.title : undefined}
             >
