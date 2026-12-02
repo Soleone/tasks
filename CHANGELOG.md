@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.7](https://github.com/Soleone/tasks/compare/v0.8.6...v0.8.7) (2026-12-02)
+
+### Bug Fixes
+
+* tag and category suggestions while editing a task are no longer cut off at the task's edge ([e60eacb](https://github.com/Soleone/tasks/commit/e60eacb726ee8e2a05270763d5fe74c6a59298da))
+
 ## [0.8.6](https://github.com/Soleone/tasks/compare/v0.8.5...v0.8.6) (2026-12-01)
 
 ### Features
