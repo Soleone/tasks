@@ -99,7 +99,7 @@ export function TagPicker({
           placeholder="Search tags…"
           onKeyDown={handlePickerKeyDown}
         />
-        <CommandList label="Tag results">
+        <CommandList label="Tag results" {...rename.listProps}>
           <CommandEmpty>{emptyText}</CommandEmpty>
           <CommandGroup
             heading={
@@ -113,12 +113,7 @@ export function TagPicker({
               const checked = selectedSlugs.has(tag.slug);
               const field = rename.field(tag);
               return (
-                <CommandItem
-                  key={tag.slug}
-                  value={itemValue(tag)}
-                  keywords={[`${tag.taskCount} tasks`]}
-                  onSelect={() => toggle(tag)}
-                >
+                <CommandItem key={tag.slug} value={itemValue(tag)} onSelect={() => toggle(tag)}>
                   <span
                     aria-hidden="true"
                     className="inline-flex size-4 items-center justify-center rounded border"

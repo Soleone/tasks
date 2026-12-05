@@ -411,6 +411,35 @@ describe("filters", () => {
     await expectListFocused();
   });
 
+  test.each(["category", "tag"] as const)(
+    "filter.classification-search: the %s picker ranks names after scrolling and ignores task counts",
+    async (kind) => {
+      for (const name of ["tasks", "asset-browser", "office"]) {
+        await workspace.create(name, kind === "category" ? { category: name } : { tags: [name] });
+      }
+      const { user } = await workspace.render();
+      await user.keyboard(kind === "category" ? "@" : "#");
+      const dialog = within(await screen.findByRole("dialog"));
+      const tasks = await dialog.findByRole("option", { name: /^tasks/ });
+      await user.keyboard("{End}");
+      expect(tasks.getAttribute("aria-selected")).toBe("true");
+      const results = dialog.getByRole("listbox");
+      results.scrollTop = 100;
+
+      await user.keyboard("t");
+      expect(results.scrollTop).toBe(0);
+      expect(dialog.getAllByRole("option")).toEqual([
+        tasks,
+        dialog.getByRole("option", { name: /^asset-browser/ }),
+      ]);
+      await user.keyboard("ask");
+      expect(dialog.getAllByRole("option")).toEqual([tasks]);
+      expect(tasks.getAttribute("aria-selected")).toBe("true");
+      await user.keyboard("{Enter}");
+      await expectRows(["tasks"]);
+    },
+  );
+
   test("filter.tags: tags combine with AND", async () => {
     await workspace.create("Only x", { tags: ["x"] });
     await workspace.create("Both", { tags: ["x", "y"] });

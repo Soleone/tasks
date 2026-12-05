@@ -65,7 +65,7 @@ export function CategoryPicker({
         {...rename.commandProps}
       >
         <CommandInput ref={searchInput} placeholder="Search categories…" {...rename.searchProps} />
-        <CommandList label="Category results">
+        <CommandList label="Category results" {...rename.listProps}>
           <CommandEmpty>{emptyText}</CommandEmpty>
           <CommandGroup
             style={{ "--category-count-width": `${countDigits}ch` } as CSSProperties}
@@ -80,7 +80,6 @@ export function CategoryPicker({
               <CommandItem
                 key={category.slug}
                 value={itemValue(category)}
-                keywords={[`${category.taskCount} tasks`]}
                 onSelect={() => {
                   if (!rename.renaming) onSelect(category);
                 }}

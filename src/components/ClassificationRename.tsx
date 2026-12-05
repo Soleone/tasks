@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import type { ClassificationOption } from "./taskView";
 import { KeyHintButton } from "@/components/variants/button";
 import { modKey } from "@/platform/runtime";
@@ -56,6 +56,7 @@ export function useClassificationRename({
   const options = value ?? [];
   const [highlight, setHighlight] = useState("");
   const [search, setSearch] = useState("");
+  const results = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   // The new name to highlight once the reloaded options hold it.
   const [follow, setFollow] = useState<string | null>(null);
@@ -127,7 +128,16 @@ export function useClassificationRename({
         start();
       },
     },
-    searchProps: { value: search, onValueChange: setSearch, readOnly: draft !== null },
+    searchProps: {
+      value: search,
+      onValueChange: (next: string) => {
+        // cmdk can keep the same highlight after reordering, so it won't scroll again.
+        if (results.current) results.current.scrollTop = 0;
+        setSearch(next);
+      },
+      readOnly: draft !== null,
+    },
+    listProps: { ref: results, className: "[overflow-anchor:none]" },
     /** The renaming row's field, or null for a row shown as usual. */
     field: (option: ClassificationOption): ReactNode =>
       draft?.from === option.slug ? (
