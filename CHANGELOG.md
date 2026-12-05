@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.8](https://github.com/Soleone/tasks/compare/v0.8.7...v0.8.8) (2026-12-05)
+
+### Bug Fixes
+
+* dismiss brief notifications even after hover or window blur ([b15b688](https://github.com/Soleone/tasks/commit/b15b688e99f0fb97bfae67d4a16c8f61d4c86bf4))
+* keep category and tag search results visible and relevant ([f0872d2](https://github.com/Soleone/tasks/commit/f0872d224a3e7f19fd8f3276ad6f9ca6b1190ba2))
+
 ## [0.8.7](https://github.com/Soleone/tasks/compare/v0.8.6...v0.8.7) (2026-12-02)
 
 ### Bug Fixes
