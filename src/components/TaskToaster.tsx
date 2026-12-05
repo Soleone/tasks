@@ -19,7 +19,10 @@ export type TaskToastData = { icon?: LucideIcon; completion?: boolean; priority?
 const TOAST_TIMEOUT_MS = 3000;
 
 export function showTaskToast(title: string, data: TaskToastData = {}): void {
-  toast.add({ title, data, timeout: TOAST_TIMEOUT_MS });
+  // Base UI pauses the whole stack on hover or blur and can miss focus while it's empty.
+  // Brief notices use their own deadline; persistent notices still use the manager directly.
+  const id = toast.add({ title, data, timeout: 0, onClose: () => window.clearTimeout(timer) });
+  const timer = window.setTimeout(() => toast.close(id), TOAST_TIMEOUT_MS);
 }
 
 /**
