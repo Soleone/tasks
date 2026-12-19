@@ -16,6 +16,7 @@ function taskLine(task: TaskProjection): string {
     ...(task.due === null ? [] : [`!${task.due}`]),
     ...(task.blockedByIds.length ? [`blocked-by:${task.blockedByIds.length}`] : []),
     ...(task.queue === null ? [] : ["queued"]),
+    ...(task.milestone === null ? [] : [`milestone:${task.milestone}`]),
     `v${task.version}`,
   ].join(" ");
 }
@@ -29,6 +30,7 @@ function taskDetail(task: TaskProjection, rootPath: string): string {
     `tags: ${task.tags.map((tag) => `#${tag}`).join(" ") || "none"}`,
     `due: ${task.due ?? "none"}`,
     `queued: ${task.queue === null ? "no" : "yes"}`,
+    `milestone: ${task.milestone ?? "none"}`,
     `parent: ${task.parentId ?? "none"}`,
     `depends-on: ${task.dependencyIds.join(", ") || "none"}`,
     `blocked-by: ${task.blockedByIds.join(", ") || "none"}`,

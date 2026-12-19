@@ -35,6 +35,17 @@ The queue is the tasks you lined up to work off next, in your own order. Being q
 | `queue.lens` | `W`, clicking the count, or Work off the queue in the `Ctrl/⌘+K` palette | The list shows the queue in queue order, with subtasks on their own lines rather than under their parents (`lens.parents`). Rows outside it fold away and the queued ones gather into place; going back spreads them out and unfolds the others between them. Reduced motion turns it off |
 | `queue.move` | `Ctrl/⌘+↑↓` or `Ctrl/⌘+Home/End` in the queue lens, sorted by manual order | The active task moves within the queue. The list's own manual order is untouched |
 
+## Milestones
+
+A milestone gathers a few tasks of one category to finish together, like a release. Each category has up to three, numbered 1, 2 and 3 in the order they will be done. Being in one is part of the task (see `update.milestone`), so it syncs and the CLI sees it.
+
+| Rule | When | Then |
+| --- | --- | --- |
+| `milestone.step` | `M` or `Shift+M` on an open, in-progress or paused task | `M` moves it into its category's next milestone: none, 1, 2, 3, then out again. The last step is a new milestone after the ones its category has, so a task alone in the last one goes out. `Shift+M` steps back the same way, from none to the last. Done and canceled tasks can't join one |
+| `milestone.shift` | Every task of a category's milestone is done or canceled | The milestones after it move up a number, 2 becoming 1 and 3 becoming 2, without any task being written. Its done tasks keep no number |
+| `milestone.marker` | The list shows a task in a milestone | A quiet milestone sign and its number follow the title, before the tags; milestone 1 reads a little stronger. It stays out of the accent so it never reads as a queue number |
+| `milestone.lens` | `F` `M`, or Milestones in the `Ctrl/⌘+K` palette | The list shows the open, in-progress and paused tasks in a milestone, with their subtasks under them, milestone 1 first and each one in the list's current sort. It keeps the category filter, so in a category it shows that category's milestones. Like the queue, rows outside it fold away and the others gather into place. `F` `M` again goes back |
+
 ## Due now
 
 | Rule | When | Then |

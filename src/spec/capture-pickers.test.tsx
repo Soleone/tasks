@@ -18,12 +18,12 @@ describe("pickers", () => {
       .map((option) => option.textContent ?? "");
   }
 
-  test("pick.parent: M then choosing a task nests the active task under it", async () => {
+  test("pick.parent: U then choosing a task nests the active task under it", async () => {
     const parent = await workspace.create("Parent @literal");
     const child = await workspace.create("Loose #literal");
     const { user } = await workspace.render();
     await expectActive("Loose #literal");
-    await user.keyboard("m");
+    await user.keyboard("u");
     await screen.findByRole("dialog", { name: "Move Loose #literal under…" });
     await waitFor(() =>
       expect(options().some((option) => option.includes("Parent @literal"))).toBe(true),
@@ -32,13 +32,13 @@ describe("pickers", () => {
     await waitFor(async () => expect((await workspace.task(child.id)).parentId).toBe(parent.id));
   });
 
-  test("pick.remove-parent: M on a child offers Remove parent above the results", async () => {
+  test("pick.remove-parent: U on a child offers Remove parent above the results", async () => {
     const parent = await workspace.create("Parent");
     const child = await workspace.create("Child", { parentId: parent.id });
     const { user } = await workspace.render();
     await user.keyboard("{ArrowRight}{ArrowDown}");
     await expectActive("Child");
-    await user.keyboard("m");
+    await user.keyboard("u");
     await screen.findByRole("dialog");
     await waitFor(() => expect(options()[0]).toMatch(/Remove parent/));
     await user.click(within(screen.getByRole("dialog")).getAllByRole("option")[0]);

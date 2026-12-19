@@ -21,6 +21,7 @@ const VALUE_FLAGS = new Set([
   "priority",
   "effort",
   "queue",
+  "milestone",
   "parent",
   "category",
   "tag",
@@ -45,6 +46,7 @@ const BOOLEAN_FLAGS = new Set([
   "uncategorized",
   "unblocked",
   "queued",
+  "milestones",
   "include-ancestors",
 ]);
 const GLOBAL_FLAGS = [
@@ -238,6 +240,7 @@ export function parseHumanArgs(argv: string[]): HumanArgs {
         "direction",
         "unblocked",
         "queued",
+        "milestones",
         "include-ancestors",
       ];
       if (flags.has("search") && positionals.length)
@@ -263,6 +266,7 @@ export function parseHumanArgs(argv: string[]): HumanArgs {
         args.queued = true;
         args.sort = "queue";
       }
+      if (flags.has("milestones")) args.milestones = true;
       if (flags.has("include-ancestors")) args.includeAncestors = true;
       break;
     }
@@ -314,6 +318,7 @@ export function parseHumanArgs(argv: string[]): HumanArgs {
         "due",
         "clear-due",
         "queue",
+        "milestone",
       ];
       requirePositionals(positionals, 1, verb);
       content(flags, args);
@@ -322,6 +327,11 @@ export function parseHumanArgs(argv: string[]): HumanArgs {
         if (where !== "first" && where !== "last" && where !== "off")
           usage("--queue takes first, last or off");
         args.queue = where === "off" ? null : { [where]: true };
+      }
+      if (flags.has("milestone")) {
+        const which = value(flags, "milestone") ?? "";
+        if (!["1", "2", "3", "off"].includes(which)) usage("--milestone takes 1, 2, 3 or off");
+        args.milestone = which === "off" ? null : Number(which);
       }
       if (!Object.keys(args).length) usage("nothing to update");
       args.id = positionals[0];
@@ -483,7 +493,8 @@ QUERIES
   activity [--task ID] [--limit N]
   list: --status STATUS (repeat/comma), --priority 0..4, --category SLUG,
         --uncategorized, --tag SLUG (repeat), --search TEXT, --unblocked,
-        --queued (in queue order), --limit N, --offset N,
+        --queued (in queue order), --milestones (grouped by milestone),
+        --limit N, --offset N,
         --sort created|updated|priority|effort|due|closed|queue|manual,
         --direction asc|desc (not manual), --include-ancestors
 
@@ -493,7 +504,8 @@ WRITES
     content flags: --description TEXT, --priority 0..4, --effort 1..5 (3 is normal),
                    --category SLUG, --clear-category, --tag SLUG (repeat), --clear-tags,
                    --due DATE (2026-10-31, today, tmr, fri, 3d, 2w, oct31), --clear-due
-    update also allows --queue first|last|off: into the queue at either end, or out.
+    update also allows --queue first|last|off: into the queue at either end, or out,
+    and --milestone 1|2|3|off: into its category's milestone by number, or out.
     add also allows --parent ID. Shorthand (!fri sets the due date) cannot mix
     classification or due overrides.
   start|pause|complete|reopen|cancel|delete|undo ID

@@ -34,6 +34,7 @@ import {
   Trash2,
   Undo2,
   ListEnd,
+  Milestone,
   type LucideIcon,
   Menu,
 } from "lucide-react";
@@ -54,6 +55,7 @@ export type HelpEntry = {
     | "toggle-due-lens"
     | "toggle-agents-lens"
     | "toggle-queue-lens"
+    | "toggle-milestones-lens"
     | "widen-done-lens"
     | "open-goal-report"
     | "open-goal-report-year"
@@ -331,7 +333,7 @@ export function helpGroups(): { heading: string; entries: HelpEntry[] }[] {
           icon: CornerDownRight,
           keys: caps("pick.parent"),
           action: "move-under",
-          keywords: "m move under parent child hierarchy subtask",
+          keywords: "u move under parent child hierarchy subtask",
         },
         {
           label: "Queue or unqueue task",
@@ -346,6 +348,19 @@ export function helpGroups(): { heading: string; entries: HelpEntry[] }[] {
           keys: caps("queue.front"),
           action: "queue-first",
           keywords: "shift q queue front first top next line up",
+        },
+        {
+          label: "Next milestone",
+          hint: "Into the category's next milestone, out after the last",
+          icon: Milestone,
+          keys: caps("milestone.forward"),
+          keywords: "m milestone release batch group plan next",
+        },
+        {
+          label: "Previous milestone",
+          icon: Milestone,
+          keys: caps("milestone.back"),
+          keywords: "shift m milestone release batch group back remove",
         },
         {
           label: "Open task menu",
@@ -444,6 +459,14 @@ export function helpGroups(): { heading: string; entries: HelpEntry[] }[] {
           icon: ListEnd,
           keys: caps("queue.lens"),
           keywords: "queue next up line order focus work list",
+        },
+        {
+          label: "Milestones",
+          hint: `The tasks in a milestone, grouped by milestone. ${key("filter.mode")} then M`,
+          action: "toggle-milestones-lens",
+          icon: Milestone,
+          keys: [...caps("filter.mode"), "M"],
+          keywords: "f m milestone release batch group plan",
         },
         {
           label: "Look further back",

@@ -31,6 +31,11 @@ export type CanonicalTask = {
   meta?: TaskMeta;
   /** Where the task stands in the queue, an order key like `orderKey`; absent when not queued. */
   queue?: string;
+  /**
+   * The task's milestone within its category, a rank that only orders milestones. Shown as its place
+   * among the category's milestones with work left, so finishing one moves the rest up unwritten.
+   */
+  milestone?: number;
 };
 
 const requiredFields = [
@@ -49,7 +54,7 @@ const requiredFields = [
   "updatedAt",
   "closedAt",
 ];
-const optionalFields = ["attachments", "due", "effort", "meta", "queue"];
+const optionalFields = ["attachments", "due", "effort", "meta", "queue", "milestone"];
 export const MAX_ATTACHMENTS = 10;
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const ATTACHMENT_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
@@ -207,6 +212,11 @@ export function validateTask(value: unknown, filenameId: string): CanonicalTask 
   if (terminal ? !isTimestamp(value.closedAt) : value.closedAt !== null)
     invalidTask("closedAt/status");
   if (value.queue !== undefined && (terminal || !isOrderKey(value.queue))) invalidTask("queue");
+  if (
+    value.milestone !== undefined &&
+    !(Number.isSafeInteger(value.milestone) && (value.milestone as number) > 0)
+  )
+    invalidTask("milestone");
   return value as CanonicalTask;
 }
 

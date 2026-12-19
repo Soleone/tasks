@@ -80,6 +80,7 @@ type HomeShortcutActions = {
   openTagPicker: () => void;
   addBlocker: (task: TaskView) => void;
   queueTask: (task: TaskView, front: boolean) => Promise<void>;
+  stepMilestone: (task: TaskView, backward: boolean) => Promise<void>;
   toggleLens: (kind: ListLens["kind"]) => void;
   widenDoneLens: () => void;
   openGoalReport: (range: ReportRange) => void;
@@ -109,6 +110,11 @@ function filterChoice(key: string, actions: HomeShortcutActions): (() => void) |
   if (key === "c") return actions.openCategoryPicker;
   if (key === "t") return actions.openTagPicker;
   if (key === "u") return actions.toggleUnblockedFilter;
+  if (key === "m")
+    return () => {
+      actions.returnToList();
+      actions.toggleLens("milestones");
+    };
   if (key === "/") return actions.openSearch;
   return null;
 }
@@ -274,6 +280,10 @@ function runBinding(id: BindingId, event: KeyboardEvent, actions: HomeShortcutAc
       if (!task) return;
       practice(id);
       return void actions.queueTask(task, id === "queue.front");
+    case "milestone.forward":
+    case "milestone.back":
+      if (!task) return;
+      return void actions.stepMilestone(task, id === "milestone.back");
     case "home.task-context-menu":
       if (task) actions.openTaskMenu(task);
       return;

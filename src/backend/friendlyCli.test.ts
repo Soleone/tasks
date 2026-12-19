@@ -155,6 +155,7 @@ for (const id of ["cli-literal", "cli-text", "cli-key-context"]) {
                   "effort",
                   "meta",
                   "queue",
+                  "milestone",
                 ].includes(field),
             ),
           ),

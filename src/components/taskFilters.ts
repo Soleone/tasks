@@ -96,6 +96,7 @@ export function taskMatchesViewFilters(task: TaskView, filters: TaskViewFilters)
     return false;
   if (lens?.ids !== undefined && !lens.ids.includes(task.id)) return false;
   if (lens?.queued && task.queue === null) return false;
+  if (lens?.milestones && task.milestone === null) return false;
   if (lens?.category !== undefined && task.category?.slug !== lens.category) return false;
   if (task.category && lens?.excludeCategories?.includes(task.category.slug)) return false;
   if (filters.showUnblocked && task.blockedByIds.length > 0) return false;

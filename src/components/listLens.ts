@@ -27,6 +27,8 @@ export type ListLens =
   | { kind: "due" }
   /** The tasks you lined up to work off next, front first. */
   | { kind: "queue" }
+  /** The tasks in a milestone, grouped by milestone in the list's own order. */
+  | { kind: "milestones" }
   /** The tasks agents changed that you haven't looked at yet (useAgentChanges). */
   | { kind: "agents"; taskIds: readonly string[] };
 
@@ -41,6 +43,7 @@ export type LensFilter = {
   dueBefore?: string;
   ids?: readonly string[];
   queued?: true;
+  milestones?: true;
   category?: string;
   excludeCategories?: string[];
 };
@@ -73,8 +76,15 @@ export function lensFilter(lens: ListLens, now = new Date()): LensFilter {
   if (lens.kind === "agents")
     return { statuses: ["open", "in_progress", "paused", "done", "canceled"], ids: lens.taskIds };
   if (lens.kind === "queue") return { statuses: ["open", "in_progress", "paused"], queued: true };
+  if (lens.kind === "milestones")
+    return { statuses: ["open", "in_progress", "paused"], milestones: true };
   // Due now is due today or earlier, matching the red dates on rows.
   return { statuses: ["open", "in_progress", "paused"], dueBefore: addDays(localToday(now), 1) };
+}
+
+/** Lenses whose rows gather into place rather than the list turning (useCategoryPush). */
+export function gathers(kind: ListLens["kind"] | null): boolean {
+  return kind === "queue" || kind === "milestones";
 }
 
 const DONE_WINDOWS: DoneWindow[] = ["day", "yesterday", "week", "month"];
@@ -90,6 +100,7 @@ export function lensPhrase(lens: ListLens): string {
   if (lens.kind === "due") return "due now";
   if (lens.kind === "agents") return "changed by agents";
   if (lens.kind === "queue") return "queued";
+  if (lens.kind === "milestones") return "in milestones";
   if (lens.day !== undefined) return `done on ${formatDueDate(lens.day, localToday())}`;
   if (lens.window === "day") return "done today";
   if (lens.window === "yesterday") return "done yesterday";

@@ -282,6 +282,57 @@ test("update.meta: namespaces replace one at a time, null removes one, the time 
   );
 });
 
+test("update.milestone: numbers count the category's milestones with work left, and finishing one moves the rest up", () => {
+  const base = validateTask({ ...corpus.taskTemplate, category: "work" }, "a");
+  const first = { ...base, id: "f", milestone: 4 };
+  const second = { ...base, id: "s", milestone: 7 };
+  const finished = validateTask(
+    { ...base, id: "d", status: "done", closedAt: at, milestone: 9 },
+    "d",
+  );
+  const elsewhere = { ...base, id: "e", category: "home", milestone: 1 };
+  const tasks = [base, first, second, finished, elsewhere];
+  const join = (milestone: unknown, task = base) =>
+    applyUpdate(task, parseUpdate({ id: task.id, expectedVersion: 1, milestone }), at, tasks).task;
+  assert.equal(join(2).milestone, 7);
+  // A new milestone goes past the done one, so it never takes in a finished milestone's tasks.
+  assert.equal(join(3).milestone, 10);
+  assert.equal(join(2).updatedAt, base.updatedAt);
+  assert.equal("milestone" in join(null, first), false);
+  const moved = applyUpdate(
+    first,
+    parseUpdate({ id: "f", expectedVersion: 1, category: "home" }),
+    at,
+    tasks,
+  ).task;
+  assert.equal("milestone" in moved, false);
+  for (const milestone of [0, 4, "1"])
+    assert.throws(
+      () => join(milestone),
+      (error) => error instanceof CommandError && error.code === "INVALID_ARGUMENT",
+      JSON.stringify(milestone),
+    );
+  assert.throws(
+    () => join(1, finished),
+    (error) => error instanceof CommandError && error.code === "INVALID_ARGUMENT",
+  );
+
+  const authority = {
+    versions: new Map(tasks.map((task) => [task.id, 1])),
+  } as unknown as QueryAuthority;
+  const numbers = (list: typeof tasks) =>
+    Object.fromEntries(projectTasks(list, authority).map((task) => [task.id, task.milestone]));
+  assert.deepEqual(numbers(tasks), { a: null, f: 1, s: 2, d: null, e: 1 });
+  const firstDone = validateTask({ ...first, status: "done", closedAt: at }, "f");
+  assert.deepEqual(numbers([base, firstDone, second, finished, elsewhere]), {
+    a: null,
+    f: null,
+    s: 1,
+    d: null,
+    e: 1,
+  });
+});
+
 test("update.queue: placements land among the queued tasks, null takes the task out, the time stays", () => {
   const base = validateTask(corpus.taskTemplate, "a");
   const front = { ...base, id: "f", queue: "a0" };

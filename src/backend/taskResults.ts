@@ -20,7 +20,7 @@ function invalidTaskResult(): never {
 
 export function parseTaskProjection(value: unknown): TaskProjection {
   if (!isRecord(value)) invalidTaskResult();
-  const { version, blockedByIds, queue, ...fields } = value;
+  const { version, blockedByIds, queue, milestone, ...fields } = value;
   if (
     typeof fields.id !== "string" ||
     typeof version !== "number" ||
@@ -29,7 +29,14 @@ export function parseTaskProjection(value: unknown): TaskProjection {
     !Array.isArray(blockedByIds)
   )
     invalidTaskResult();
-  const task = validateTask(queue === null ? fields : { ...fields, queue }, fields.id);
+  const task = validateTask(
+    {
+      ...fields,
+      ...(queue === null ? {} : { queue }),
+      ...(milestone === null ? {} : { milestone }),
+    },
+    fields.id,
+  );
   if (
     !blockedByIds.every(
       (id, index) =>
@@ -46,6 +53,7 @@ export function parseTaskProjection(value: unknown): TaskProjection {
     effort: task.effort ?? DEFAULT_EFFORT,
     meta: task.meta ?? {},
     queue: task.queue ?? null,
+    milestone: task.milestone ?? null,
     version,
     blockedByIds,
   };

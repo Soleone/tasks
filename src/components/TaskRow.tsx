@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactElement, type ReactNode } from "react";
-import { CalendarDays, ListEnd, ShieldBan } from "lucide-react";
+import { CalendarDays, Diamond, ListEnd, ShieldBan } from "lucide-react";
 import { cn } from "cn";
 import type { ClassificationToken } from "@/backend/taskText";
 import type { TaskView } from "./taskView";
@@ -114,6 +114,36 @@ function DescriptionMark(): ReactElement {
     >
       <path d="M.6 .6h8.8M.6 3.75h8.8M.6 6.9h5" />
     </svg>
+  );
+}
+
+/**
+ * The task's milestone after its title: a diamond, the planning sign for one, and its number, quiet
+ * like a tag and apart from the queue's accent numbers. Milestone 1, being worked on, reads a little
+ * stronger. Inline rather than flex, so the number sits on the title's baseline like the tags.
+ */
+function MilestoneMark({ number }: { number: number }): ReactElement {
+  return (
+    <Hinted
+      hint={`Milestone ${number}`}
+      render={
+        <span
+          role="img"
+          data-task-milestone={number}
+          aria-label={`Milestone ${number}`}
+          className={cn(
+            "text-xs whitespace-nowrap tabular-nums",
+            number === 1 ? "font-medium text-foreground/80" : "text-muted-foreground",
+          )}
+        />
+      }
+    >
+      <Diamond
+        aria-hidden="true"
+        className="mr-[0.2em] inline-block size-[0.8em] align-[-0.08em] opacity-60"
+      />
+      {number}
+    </Hinted>
   );
 }
 
@@ -404,6 +434,12 @@ export function TaskRow({
             {variant === "full" && !showDetails && task.description ? <DescriptionMark /> : null}
             {variant === "full" && !showDetails && task.attachments.length > 0 ? (
               <ImageMark />
+            ) : null}
+            {variant === "full" && task.milestone !== null ? (
+              <>
+                {" "}
+                <MilestoneMark number={task.milestone} />
+              </>
             ) : null}
             {variant === "full"
               ? task.tags.map((tag) => (

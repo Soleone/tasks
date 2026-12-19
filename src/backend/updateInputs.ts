@@ -29,6 +29,8 @@ export type UpdateInput = {
   >;
   /** Where the task goes in the queue, like a reorder placement, or `null` to take it out. */
   queue?: Placement | null;
+  /** The milestone to join by its number in the task's category, 1 to 3, or `null` to leave it. */
+  milestone?: number | null;
 };
 
 /** The fields typed text sets, so a patch takes either the text or these, never both. */
@@ -134,12 +136,21 @@ export function parseUpdate(args: Record<string, unknown>): UpdateInput {
     "due",
     "effort",
     "queue",
+    "milestone",
     "attachments",
     "meta",
   ]);
   const input: UpdateInput = { ...parseTaskVersion(args), patch: parseContentPatch(args) };
   if (args.queue !== undefined)
     input.queue = args.queue === null ? null : parsePlacement(args.queue);
+  if (args.milestone !== undefined) {
+    if (
+      args.milestone !== null &&
+      !(Number.isInteger(args.milestone) && [1, 2, 3].includes(args.milestone as number))
+    )
+      invalidInput("milestone");
+    input.milestone = args.milestone as number | null;
+  }
   return input;
 }
 
@@ -153,6 +164,14 @@ export function applyUpdate(
   const next: CanonicalTask = { ...task, ...fields };
   if (input.queue === null) delete next.queue;
   else if (input.queue !== undefined) next.queue = queueKey(task, input.queue, tasks);
+  // A rank only means something in its own category, so a task changing category leaves it.
+  if (
+    input.milestone === null ||
+    (input.milestone === undefined && next.category !== task.category)
+  )
+    delete next.milestone;
+  else if (input.milestone !== undefined)
+    next.milestone = milestoneRank(next, input.milestone, tasks);
   if (meta !== undefined) next.meta = mergeMeta(task.meta ?? {}, meta);
   if (next.meta !== undefined && Object.keys(next.meta).length === 0) delete next.meta;
   if (next.attachments?.length === 0) delete next.attachments;
@@ -165,14 +184,44 @@ export function applyUpdate(
   )
     next.text = null;
   const changed = JSON.stringify(next) !== JSON.stringify(task);
-  // Other programs' data and the queue aren't edits to the task, so they leave its time alone.
+  // Other programs' data, the queue and milestones aren't edits to the task, so they leave its time alone.
   const edited = JSON.stringify(ownFields(next)) !== JSON.stringify(ownFields(task));
   if (edited) next.updatedAt = at;
   return { task: validateTask(next, task.id), changed };
 }
 
-function ownFields({ meta: _meta, queue: _queue, ...fields }: CanonicalTask) {
+function ownFields({
+  meta: _meta,
+  queue: _queue,
+  milestone: _milestone,
+  ...fields
+}: CanonicalTask) {
   return fields;
+}
+
+/**
+ * The rank of the category's milestone numbered `number`, counting the task's own, or past every
+ * rank the category has used when there are fewer, so a new milestone never takes in the done tasks
+ * of a finished one.
+ */
+function milestoneRank(
+  task: CanonicalTask,
+  number: number,
+  tasks: readonly CanonicalTask[],
+): number {
+  if (task.status === "done" || task.status === "canceled") invalidInput("milestone");
+  // `tasks` holds the task as it was, so after a category change its old rank stays out.
+  const ranked = tasks.filter(
+    (other) => other.category === task.category && other.milestone !== undefined,
+  );
+  const open = [
+    ...new Set(
+      ranked
+        .filter((other) => other.status !== "done" && other.status !== "canceled")
+        .map((other) => other.milestone!),
+    ),
+  ].sort((a, b) => a - b);
+  return open[number - 1] ?? Math.max(0, ...ranked.map((other) => other.milestone!)) + 1;
 }
 
 /** A queue key that puts the task at `placement` among the other queued tasks. */

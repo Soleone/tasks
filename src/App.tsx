@@ -501,15 +501,18 @@ export default function App({
       sortDirection: "desc" as const,
     };
     // Done sorts by its own Completed order; due sorts soonest first; agents, latest change first;
-    // the queue in its manual order, which is the queue's own.
+    // the queue in its manual order, which is the queue's own. Milestones keep the category and
+    // order, since each category has its own milestones and they group within the order.
     return next.kind === "done"
       ? { ...cleared, exactStatus: "done", sortField, completedSort: true }
-      : {
-          ...cleared,
-          exactStatus: null,
-          sortField: next.kind === "due" ? "due" : next.kind === "queue" ? "manual" : "updated",
-          completedSort,
-        };
+      : next.kind === "milestones"
+        ? { ...cleared, exactStatus: null, categoryFilter, sortField, sortDirection, completedSort }
+        : {
+            ...cleared,
+            exactStatus: null,
+            sortField: next.kind === "due" ? "due" : next.kind === "queue" ? "manual" : "updated",
+            completedSort,
+          };
   }
 
   function enterLens(next: ListLens): void {

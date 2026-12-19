@@ -61,6 +61,7 @@ The toolbar holds list-level controls (filters, sort, view) and global actions (
 | `filter.status-exact` | `F` then `O` / `I` / `D` / `P` / `X` | Shows only Open / In progress / Done / Paused / Canceled |
 | `filter.priority` | `F` then `0`–`4` | Shows only that priority. The same key again clears it |
 | `filter.unblocked` | `F` `U` | Hides tasks with any blocker. A done blocker still blocks; a canceled one doesn't |
+| `filter.milestones` | `F` `M` | Opens the milestones lens (`milestone.lens`), or goes back from it |
 | `filter.category` | `@`, or `F` `C` | Category picker with its search focused. One category at a time. Categories used only by canceled tasks are left out |
 | `filter.tags` | `#`, or `F` `T` | Tag picker. Tags combine with AND. `Space` toggles, `Enter` picks the highlighted tag when none is picked, then closes. A Clear tags row empties the filter; `Enter` activates it even when tags are selected. Tags used only by canceled tasks are left out |
 | `filter.classification-search` | Typing in the category or tag picker | Results update as you type and show the best match at the top, even after scrolling. Task counts aren't searched |

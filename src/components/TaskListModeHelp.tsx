@@ -54,6 +54,7 @@ const MODE_GUIDES: Record<TaskListMode, ModeGuide> = {
           { id: "category", label: "Category", keys: ["C"] },
           { id: "tags", label: "Tags", keys: ["T"] },
           { id: "unblocked", label: "Unblocked", keys: ["U"] },
+          { id: "milestones", label: "Milestones", keys: ["M"] },
         ],
       },
     ],

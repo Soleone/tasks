@@ -1468,6 +1468,40 @@ export function TaskList({
     );
   }
 
+  /**
+   * `M` moves the task into its category's next milestone, and out after the last; `Shift+M` steps
+   * back. The last is a new one after the others, up to the third.
+   */
+  function stepMilestone(task: TaskView, backward: boolean): Promise<void> {
+    if (task.status === "done" || task.status === "canceled") {
+      announce("Done and canceled tasks can't join a milestone.");
+      return Promise.resolve();
+    }
+    // shortcut: counts only the milestones of loaded tasks, so one whose tasks are all filtered out
+    // is skipped; ask the backend for the category's count if that starts to matter.
+    const others = new Set(
+      [...tasks, ...contextTasks]
+        .filter(
+          (other) =>
+            other.id !== task.id &&
+            other.category?.slug === task.category?.slug &&
+            other.milestone !== null,
+        )
+        .map((other) => other.milestone),
+    );
+    const last = Math.min(3, others.size + 1);
+    const current = task.milestone ?? 0;
+    const target = backward ? (current === 0 ? last : current - 1) : current + 1;
+    const milestone = target === 0 || target > last ? null : target;
+    if (milestone === task.milestone) return Promise.resolve();
+    return setTaskLevel(
+      task,
+      { milestone },
+      milestone === null ? "out of milestones" : `milestone ${milestone}`,
+      { ...task, milestone },
+    );
+  }
+
   /** Ctrl/⌘ and the arrows in the queue lens move the active task through the queue. */
   function moveInQueue(task: TaskView, direction: TaskMoveDirection): Promise<void> {
     if (task.queue === null) return Promise.resolve();
@@ -1731,6 +1765,7 @@ export function TaskList({
       openTagPicker,
       addBlocker: onAddBlocker,
       queueTask,
+      stepMilestone,
       toggleLens: onToggleLens,
       widenDoneLens: onWidenDoneLens,
       openGoalReport: onOpenGoalReport,

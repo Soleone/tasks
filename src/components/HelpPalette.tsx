@@ -101,6 +101,7 @@ export function HelpPalette({
     "toggle-due-lens": () => onToggleLens("due"),
     "toggle-agents-lens": () => onToggleLens("agents"),
     "toggle-queue-lens": () => onToggleLens("queue"),
+    "toggle-milestones-lens": () => onToggleLens("milestones"),
     "widen-done-lens": onWidenDoneLens,
     "open-goal-report": () => onOpenGoalReport("month"),
     "open-goal-report-year": () => onOpenGoalReport("year"),

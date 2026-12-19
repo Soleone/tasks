@@ -40,12 +40,13 @@ export type LiteralContent = Pick<
   TaskProjection,
   "title" | "description" | "priority" | "category" | "tags"
 >;
-/** A one-field change from the list: a new priority or effort, a ticked checklist box, or a place in the queue. */
+/** A one-field change from the list: a new priority or effort, a ticked checklist box, a place in the queue or a milestone. */
 export type LevelChange =
   | Pick<TaskProjection, "priority">
   | Pick<TaskProjection, "effort">
   | Pick<TaskProjection, "description">
-  | { queue: TaskReorderPlacement | null };
+  | { queue: TaskReorderPlacement | null }
+  | Pick<TaskProjection, "milestone">;
 export type InlineDraft = Pick<TaskProjection, "description" | "priority" | "attachments"> & {
   text: string;
   /** Logs a new task as already done at this time (`create.logged`). */

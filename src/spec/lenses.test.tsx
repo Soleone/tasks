@@ -175,6 +175,35 @@ function queueMarkers(): (string | null)[] {
   );
 }
 
+function milestoneMarkers(): string[] {
+  return [...document.querySelectorAll("[data-task-milestone]")].map(
+    (marker) => marker.getAttribute("aria-label") ?? "",
+  );
+}
+
+describe("milestones", () => {
+  test("milestone.lens: M steps tasks through milestones, F M groups them, and finishing milestone 1 moves 2 up", async () => {
+    const first = await workspace.create("A");
+    await workspace.create("B");
+    await workspace.create("Not in one");
+    const { user } = await workspace.render();
+    await expectRows(["Not in one", "B", "A"]);
+    await user.keyboard("{ArrowDown}{ArrowDown}m");
+    await waitFor(() => expect(milestoneMarkers()).toEqual(["Milestone 1"]));
+    await user.keyboard("{ArrowUp}mm");
+    await waitFor(() => expect(milestoneMarkers()).toEqual(["Milestone 2", "Milestone 1"]));
+    await user.keyboard("fm");
+    await expectRows(["A", "B"]);
+    expect(countLine()).toContain("2 in milestones");
+    await user.keyboard("fm");
+    await expectRows(["Not in one", "B", "A"]);
+    await workspace.change("task.complete", first.id);
+    await waitFor(() => expect(milestoneMarkers()).toEqual(["Milestone 1"]));
+    await user.keyboard("{Shift>}m{/Shift}");
+    await waitFor(() => expect(milestoneMarkers()).toEqual([]));
+  });
+});
+
 describe("queue", () => {
   test("queue.add: Q queues the active task at the back, and Q again takes it out", async () => {
     await workspace.create("First");

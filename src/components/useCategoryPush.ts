@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { flightsPlay } from "./categoryFlight";
-import type { ListLens } from "./listLens";
+import { gathers, type ListLens } from "./listLens";
 
 /** How long a row takes to be pushed out past the list's left edge, or to come back in. */
 export const PUSH_MS = 160;
@@ -167,8 +167,8 @@ function play(push: Push, list: HTMLElement): void {
 /**
  * Setting, changing or clearing the category filter pushes the rows that drop out off the list's
  * left edge and settles the rest into place. A lens opening or closing turns the list instead,
- * except the queue: opening it folds the other rows away and gathers the queued ones into queue
- * order; closing it spreads them back and unfolds the others between them.
+ * except the queue and milestones: opening one folds the other rows away and gathers its own into
+ * its order; closing it spreads them back and unfolds the others between them.
  */
 export function useCategoryPush(
   list: RefObject<HTMLElement | null>,
@@ -193,7 +193,7 @@ export function useCategoryPush(
     if (before.categorySlug === categorySlug && before.lensKind === lensKind) return;
     was.current = { categorySlug, lensKind };
     const fold = before.lensKind !== lensKind;
-    const pushes = !fold || before.lensKind === "queue" || lensKind === "queue";
+    const pushes = !fold || gathers(before.lensKind) || gathers(lensKind);
     // Measured before stopping, so a quick reversal starts from where rows are mid-flight.
     const rows = list.current && pushes && flightsPlay() ? snapshot(list.current) : null;
     stop();

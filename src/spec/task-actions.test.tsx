@@ -185,7 +185,7 @@ test("toolbar.task-actions: the menu exposes shortcuts and Escape returns to the
   await user.click(screen.getByRole("button", { name: "Task actions" }));
   for (const name of [
     /Blockers.*B/,
-    /Move under.*M/,
+    /Move under.*U/,
     /New child.*Shift\+C/,
     /Copy text.*C/,
     /Pause\/resume.*P/,

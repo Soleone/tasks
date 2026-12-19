@@ -50,8 +50,9 @@ List keys work anywhere on the home screen while no field, editor or dialog has 
 | `Ctrl/⌘+Z` | Undo this client's latest change | `undo.latest` |
 | `Ctrl+Y` / `Ctrl/⌘+Shift+Z` | Redo this client's most recently undone change | `redo.latest` |
 | `B` | Add or remove a blocker | `pick.blocker` |
-| `M` | Move under another task, or remove the parent | `pick.parent` |
+| `U` | Move under another task, or remove the parent | `pick.parent` |
 | `Q` / `Shift+Q` | Queue the active task, or take it out / put it first in the queue | `queue.add`, `queue.front` |
+| `M` / `Shift+M` | Next / previous milestone of the task's category, out past either end | `milestone.step` |
 | `V` / `Shift+V` | Toggle details of the active task / of all tasks | `details.toggle-active`, `details.toggle-all` |
 | `O` | Open the first link in the active task | `details.open-link` |
 | `D` | Tasks done in the last 24 hours, or back to your list | `done.lens`, `lens.back` |

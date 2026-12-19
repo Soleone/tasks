@@ -91,6 +91,7 @@ export type TaskListFilters = {
   dueBefore?: string;
   ids?: readonly string[];
   queued?: true;
+  milestones?: true;
   limit?: number;
 };
 
@@ -155,6 +156,7 @@ function listArgs({
     ...(filters.dueBefore !== undefined ? { dueBefore: filters.dueBefore } : {}),
     ...(filters.ids !== undefined ? { ids: filters.ids } : {}),
     ...(filters.queued ? { queued: true } : {}),
+    ...(filters.milestones ? { milestones: true } : {}),
     ...(filters.limit !== undefined ? { limit: filters.limit } : {}),
     offset,
   };

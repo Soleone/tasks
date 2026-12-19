@@ -133,7 +133,7 @@ export function TaskActions({
               <DropdownMenuItem onClick={() => onMoveUnder(activeTask)}>
                 <CornerDownRight aria-hidden="true" />
                 Move under…
-                <DropdownMenuShortcut>M</DropdownMenuShortcut>
+                <DropdownMenuShortcut>U</DropdownMenuShortcut>
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={activeTask.status === "canceled"}

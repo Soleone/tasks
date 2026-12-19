@@ -59,7 +59,7 @@ Every client, the CLI and agents use the same commands. A request is one JSON ob
 | Command | Args | Result |
 | --- | --- | --- |
 | `task.create` | `title` or `text`; optional `description`, `priority`, `effort`, `category`, `tags`, `due`, `attachments`, `meta`, `parentId`, `closedAt` | `task`, `changed`, `operationId` |
-| `task.update` | `id`, `expectedVersion`; optional `title` or `text`, `description`, `priority`, `effort`, `category`, `tags`, `due`, `attachments`, `meta`, `queue` | `task`, `changed`, `operationId` |
+| `task.update` | `id`, `expectedVersion`; optional `title` or `text`, `description`, `priority`, `effort`, `category`, `tags`, `due`, `attachments`, `meta`, `queue`, `milestone` | `task`, `changed`, `operationId` |
 | `task.start` `pause` `complete` `reopen` `cancel` `delete` | `id`, `expectedVersion` | `task`, `changed`, `operationId` |
 | `task.status.undo` | `id`, `expectedVersion` | `task`, `changed`, `operationId` |
 | `task.move` | `id`, `expectedVersion`, `parentId` (or `null`) | `task`, `changed`, `operationId` |
@@ -79,6 +79,7 @@ Every client, the CLI and agents use the same commands. A request is one JSON ob
 | `create.defaults` | New tasks are open, P2, empty description, no category, tags, parent or dependencies unless given, and first among siblings |
 | `update.meta` | `meta` in `task.update` replaces each namespace it names and keeps the others; a namespace set to `null` is removed. So two programs never overwrite each other's data. Results always include `meta`, `{}` when there is none |
 | `update.queue` | `queue` in `task.update` is a placement like `task.reorder`'s among the other queued tasks (`first`, `last`, `beforeId` or `afterId` a queued task), or `null` to take the task out. Results always include `queue`, `null` when not queued. Queuing a done or canceled task, or an anchor that isn't queued, fails `INVALID_ARGUMENT`. Like `meta`, it leaves `updatedAt` alone |
+| `update.milestone` | `milestone` in `task.update` is the number, 1 to 3, of a milestone in the task's category, or `null` to leave it. The task stores a rank that only orders its category's milestones; a number joins the rank of that milestone among the ones with an open, in-progress or paused task, counting the task's own, and a number past them starts a new rank above every rank the category has used. Results give `milestone` as that number, or `null` when the task's milestone has no work left. Changing the category leaves the milestone. Done or canceled tasks, and any other number, fail `INVALID_ARGUMENT`. Like `queue`, it leaves `updatedAt` alone |
 | `update.no-graph` | `task.update` can't set status, links, order keys or timestamps |
 | `reorder.one-scope` | All selected tasks and the anchor share one parent, the anchor isn't selected, and selected tasks are in their current order. Otherwise `INVALID_ARGUMENT` |
 | `batch.all-or-nothing` | `transitionMany` and `undoMany` check every item first. One bad item fails the whole batch with no writes |
@@ -127,7 +128,7 @@ Categories and tags are slugs written into each task (`data.no-labels`), so rena
 
 | Rule | Then |
 | --- | --- |
-| `list.filters` | `status` (any of), `tags` (all of), `priority`, `category` or `categoryIsNull`, `excludeCategories` (none of), `search`, `unblocked`, `queued`, `closedSince`, `closedBefore`, `dueBefore`, `ids` (any of), `includeAncestors`, `includeDescendants` |
+| `list.filters` | `status` (any of), `tags` (all of), `priority`, `category` or `categoryIsNull`, `excludeCategories` (none of), `search`, `unblocked`, `queued`, `milestones`, `closedSince`, `closedBefore`, `dueBefore`, `ids` (any of), `includeAncestors`, `includeDescendants` |
 | `list.closed-since` | `closedSince` is a stored-format timestamp. It matches done and canceled tasks whose `closedAt` is at or after it; active tasks never match |
 | `list.closed-before` | `closedBefore` is a stored-format timestamp. It matches done and canceled tasks whose `closedAt` is before it; active tasks never match |
 | `list.due-before` | `dueBefore` is a `YYYY-MM-DD` date. It matches tasks due earlier than that day, whatever their status; undated tasks never match |
@@ -139,6 +140,7 @@ Categories and tags are slugs written into each task (`data.no-labels`), so rena
 | `list.sort-due` | Tasks without a due date come last in either direction. Tasks due the same day go by priority, P0 first |
 | `list.sort-effort` | Tasks of the same effort go by priority, P0 first |
 | `list.queue` | `queued: true` matches only queued tasks. `sort: "queue"` orders by `queue`, front first by default; tasks not in the queue come last in either direction |
+| `list.milestones` | `milestones: true` matches only tasks with a milestone number and groups them by it, 1 first, each group in the requested sort |
 | `list.paging` | `limit` defaults to 50 and clamps to 1 to 500. `offset` clamps to 0 or more |
 | `list.ancestors` | Filters never detach a child from its tree. Non-matching ancestors come back in `contextTasks` and don't count in `total` |
 | `list.descendants` | `includeDescendants: true` includes ancestors and every descendant of each page task's root in `contextTasks`, excluding tasks already in the page. Unrelated trees stay out. Context doesn't change matching `total`, `limit` or `offset` |

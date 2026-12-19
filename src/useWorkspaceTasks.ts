@@ -451,6 +451,9 @@ export function useWorkspaceTasks({
     // A move in the queue changes no membership, so the queue's order is kept here.
     if (lens?.kind === "queue" && sortField === "manual")
       nextTasks = [...nextTasks].sort(compareQueue);
+    // Milestones stay grouped, as the query groups them; the sort is stable.
+    if (lens?.kind === "milestones")
+      nextTasks = [...nextTasks].sort((a, b) => a.milestone! - b.milestone!);
     setTasks(nextTasks);
     if (totalDelta !== 0) setTotal((previous) => Math.max(previous + totalDelta, 0));
     syncContextTasks(nextTasks, updatedTasks);
