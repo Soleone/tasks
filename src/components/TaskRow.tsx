@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactElement, type ReactNode } from "react";
-import { CalendarDays, Diamond, ListEnd, ShieldBan } from "lucide-react";
+import { CalendarDays, ListEnd, Package, ShieldBan } from "lucide-react";
 import { cn } from "cn";
 import type { ClassificationToken } from "@/backend/taskText";
 import type { TaskView } from "./taskView";
@@ -118,7 +118,7 @@ function DescriptionMark(): ReactElement {
 }
 
 /**
- * The task's milestone: a diamond, the planning sign for one, and its number, quiet so it never
+ * The task's milestone: a package, for the release it ships in, and its number, quiet so it never
  * reads as a queue number. Milestone 1, being worked on, reads a little stronger. Inline rather
  * than flex, so after the title the number sits on the tags' baseline.
  */
@@ -147,10 +147,7 @@ function MilestoneMark({
         />
       }
     >
-      <Diamond
-        aria-hidden="true"
-        className="mr-[0.2em] inline-block size-[0.8em] align-[-0.08em] opacity-60"
-      />
+      <Package aria-hidden="true" className="mr-0.5 inline-block size-3 align-[-2px] opacity-80" />
       {number}
     </Hinted>
   );
