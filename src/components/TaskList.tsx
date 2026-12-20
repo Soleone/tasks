@@ -1818,7 +1818,7 @@ export function TaskList({
         key={`header-${header.key}`}
         header={header}
         name={name}
-        category={categoryFilter ? null : header.slug || "No category"}
+        category={categoryFilter ? null : header.slug || null}
         active={header.key === activeHeader}
         renaming={header.key === renamingHeader}
         queueColumn={queueColumn}
