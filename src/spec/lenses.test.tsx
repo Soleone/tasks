@@ -238,15 +238,18 @@ describe("milestone headers", () => {
     await waitFor(() => expect(milestoneMarkers()).toHaveLength(3));
     await user.keyboard("fm");
     await expectRows(["# Milestone 1", "Fix", "# Milestone 1", "Draft", "Post"]);
-    expect(
-      screen
-        .getAllByRole("option")
-        .filter((option) => option.hasAttribute("data-milestone-header"))
-        .map((option) => option.getAttribute("aria-label")),
-    ).toEqual([
-      "Milestone 1, app, milestone 1, 0 of 1 done",
-      "Milestone 1, launch, milestone 1, 0 of 2 done",
-    ]);
+    // The counts come from the stored tasks, so they catch up once the marks' writes land.
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole("option")
+          .filter((option) => option.hasAttribute("data-milestone-header"))
+          .map((option) => option.getAttribute("aria-label")),
+      ).toEqual([
+        "Milestone 1, app, milestone 1, 0 of 1 done",
+        "Milestone 1, launch, milestone 1, 0 of 2 done",
+      ]),
+    );
   });
 
   test("milestone.progress: a header counts its milestone's tasks done and in all, leaving canceled ones out", async () => {
