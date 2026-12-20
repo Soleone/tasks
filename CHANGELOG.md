@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.9.0](https://github.com/Soleone/tasks/compare/v0.8.8...v0.9.0) (2026-12-20)
+
+### Features
+
+* a new Ship it quest teaches milestones, and quests come in a new order ([6d65d79](https://github.com/Soleone/tasks/commit/6d65d7976a2d482a10bc4c1fd259fea65499b24e))
+* count what's left in a category's first milestone in the header ([2ed578b](https://github.com/Soleone/tasks/commit/2ed578bd95b2b3075ca634128beea7d266913ea0))
+* let Tab be bound to a shortcut ([ca97681](https://github.com/Soleone/tasks/commit/ca9768162019b4f286f4990becd28e3b6b904cf3))
+* mark milestones with a package icon, sized like the queue's ([5853401](https://github.com/Soleone/tasks/commit/5853401da8fd459a1f1c40d969eb4e21cc9feca6))
+* milestones group a category's tasks into up to three releases ([7baf5a6](https://github.com/Soleone/tasks/commit/7baf5a6311c310bf9d6bdb682c76d83d4d57d9ed))
+* name milestones from headers in the milestones view ([0e7cbf3](https://github.com/Soleone/tasks/commit/0e7cbf3f82e999e871e66cfdb3e82586821051ab))
+* show a task's milestone at the row's end, beside the queue number ([15d4a20](https://github.com/Soleone/tasks/commit/15d4a20a7ab62bcf01afe281f76fab82f8b0c9a2))
+* show each milestone's progress on its header ([e906364](https://github.com/Soleone/tasks/commit/e9063641fbf637fd8537047e3f5fa5eb38bd2823))
+
+### Bug Fixes
+
+* leave the category out of headers for milestones without one ([89dd149](https://github.com/Soleone/tasks/commit/89dd149d1d096759f07bca945c76fc84ad12dd90))
+* show a milestone header can be clicked to rename it ([a958445](https://github.com/Soleone/tasks/commit/a958445e0f9477a8637c587fde1bf55cf61fbe4e))
+
+### Reverts
+
+* drop the header count for a category's first milestone ([74f343a](https://github.com/Soleone/tasks/commit/74f343ac6fb97aa01f04fed905336d8ffd467708))
+
 ## [0.8.8](https://github.com/Soleone/tasks/compare/v0.8.7...v0.8.8) (2026-12-05)
 
 ### Bug Fixes
