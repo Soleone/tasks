@@ -118,22 +118,31 @@ function DescriptionMark(): ReactElement {
 }
 
 /**
- * The task's milestone after its title: a diamond, the planning sign for one, and its number, quiet
- * like a tag and apart from the queue's accent numbers. Milestone 1, being worked on, reads a little
- * stronger. Inline rather than flex, so the number sits on the title's baseline like the tags.
+ * The task's milestone: a diamond, the planning sign for one, and its number, quiet so it never
+ * reads as a queue number. Milestone 1, being worked on, reads a little stronger. Inline rather
+ * than flex, so after the title the number sits on the tags' baseline.
  */
-function MilestoneMark({ number }: { number: number }): ReactElement {
+function MilestoneMark({
+  number,
+  className,
+  ...data
+}: {
+  number: number;
+  className: string;
+  "data-task-milestone"?: number;
+}): ReactElement {
   return (
     <Hinted
       hint={`Milestone ${number}`}
       render={
         <span
           role="img"
-          data-task-milestone={number}
+          {...data}
           aria-label={`Milestone ${number}`}
           className={cn(
             "text-xs whitespace-nowrap tabular-nums",
             number === 1 ? "font-medium text-foreground/80" : "text-muted-foreground",
+            className,
           )}
         />
       }
@@ -144,6 +153,31 @@ function MilestoneMark({ number }: { number: number }): ReactElement {
       />
       {number}
     </Hinted>
+  );
+}
+
+/**
+ * The milestone at the row's end, beside the queue, on screens with room for it; phones keep it
+ * after the title. Like the queue, the column takes room only while the list shows a milestone.
+ */
+function TaskRowMilestone({
+  number,
+  column,
+}: {
+  number: number | null;
+  column: boolean;
+}): ReactElement {
+  return (
+    <div
+      className={cn(
+        "flex h-[1.375em] shrink-0 items-center justify-end self-start overflow-hidden transition-all duration-200 max-sm:hidden",
+        column ? "w-7" : "-ml-2.5 w-0",
+      )}
+    >
+      {number !== null ? (
+        <MilestoneMark number={number} data-task-milestone={number} className="" />
+      ) : null}
+    </div>
   );
 }
 
@@ -377,6 +411,7 @@ export function TaskRow({
   queuePosition,
   queueColumn = false,
   queueArrival,
+  milestoneColumn = false,
   onSelectCategory,
   onSelectTag,
   onCopyImage,
@@ -402,6 +437,8 @@ export function TaskRow({
   /** Whether the list shows a queued task, so every row keeps the queue column's width. */
   queueColumn?: boolean;
   queueArrival?: QueueArrival;
+  /** Whether the list shows a task in a milestone, so every row keeps that column's width. */
+  milestoneColumn?: boolean;
   onSelectCategory?: (category: ClassificationToken) => void;
   onSelectTag?: (tag: ClassificationToken) => void;
   onCopyImage?: (task: TaskView) => void;
@@ -438,7 +475,7 @@ export function TaskRow({
             {variant === "full" && task.milestone !== null ? (
               <>
                 {" "}
-                <MilestoneMark number={task.milestone} />
+                <MilestoneMark number={task.milestone} className="sm:hidden" />
               </>
             ) : null}
             {variant === "full"
@@ -497,6 +534,9 @@ export function TaskRow({
       ) : null}
       {variant === "full" && (category || !hiddenCategorySlug) ? (
         <TaskRowCategory category={category} onSelectCategory={onSelectCategory} />
+      ) : null}
+      {variant === "full" ? (
+        <TaskRowMilestone number={task.milestone} column={milestoneColumn} />
       ) : null}
       {variant === "full" ? (
         <TaskRowQueue position={queuePosition} column={queueColumn} arrival={queueArrival} />

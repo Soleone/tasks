@@ -43,7 +43,7 @@ A milestone gathers a few tasks of one category to finish together, like a relea
 | --- | --- | --- |
 | `milestone.step` | `M` or `Shift+M` on an open, in-progress or paused task | `M` moves it into its category's next milestone: none, 1, 2, 3, then out again. The last step is a new milestone after the ones its category has, so a task alone in the last one goes out. `Shift+M` steps back the same way, from none to the last. Done and canceled tasks can't join one |
 | `milestone.shift` | Every task of a category's milestone is done or canceled | The milestones after it move up a number, 2 becoming 1 and 3 becoming 2, without any task being written. Its done tasks keep no number |
-| `milestone.marker` | The list shows a task in a milestone | A quiet milestone sign and its number follow the title, before the tags; milestone 1 reads a little stronger. It stays out of the accent so it never reads as a queue number |
+| `milestone.marker` | The list shows a task in a milestone | A quiet milestone sign and its number sit at the row's end, just before the queue number, or after the title, before the tags, on a phone; milestone 1 reads a little stronger. The column takes room only while the list shows a task in a milestone, and it stays out of the accent so it never reads as a queue number |
 | `milestone.lens` | `F` `M`, or Milestones in the `Ctrl/⌘+K` palette | The list shows the open, in-progress and paused tasks in a milestone, with their subtasks under them, milestone 1 first and each one in the list's current sort. It keeps the category filter, so in a category it shows that category's milestones. Like the queue, rows outside it fold away and the others gather into place. `F` `M` again goes back |
 
 ## Due now

@@ -87,6 +87,8 @@ type TaskComposerProps = {
   categoryColumn: boolean;
   /** Keeps the rows' queue column clear, so the category lines up with theirs. */
   queueColumn: boolean;
+  /** Keeps the rows' milestone column clear too. */
+  milestoneColumn: boolean;
   onSaved: (result: TaskMutationResult) => void;
   onCreatePending: (draft: TaskCreateDraft) => void;
   onCreateFailed: () => void;
@@ -201,6 +203,7 @@ export function TaskComposer({
   categories,
   categoryColumn,
   queueColumn,
+  milestoneColumn,
   onSaved,
   onCreatePending,
   onCreateFailed,
@@ -818,6 +821,7 @@ export function TaskComposer({
               <ClassificationPills kind="category" {...pillProps} />
             </div>
           )}
+          {milestoneColumn ? <span className="w-7 shrink-0 max-sm:hidden" /> : null}
           {queueColumn ? <span className="w-7 shrink-0 sm:w-10" /> : null}
         </div>
       </div>

@@ -39,6 +39,7 @@ type TaskOptionProps = {
   queuePosition: number | undefined;
   queueColumn: boolean;
   queueArrival: QueueArrival | undefined;
+  milestoneColumn: boolean;
   showCompletedAt: boolean;
   completedClockOnly: boolean;
   hiddenCategorySlug: string | null;
@@ -70,6 +71,7 @@ export const TaskOption = memo(function TaskOption({
   queuePosition,
   queueColumn,
   queueArrival,
+  milestoneColumn,
   showCompletedAt,
   completedClockOnly,
   hiddenCategorySlug,
@@ -123,6 +125,7 @@ export const TaskOption = memo(function TaskOption({
           queuePosition={queuePosition}
           queueColumn={queueColumn}
           queueArrival={queueArrival}
+          milestoneColumn={milestoneColumn}
           showCompletedAt={showCompletedAt}
           completedClockOnly={completedClockOnly}
           contextOnly={row.contextOnly}
@@ -241,6 +244,7 @@ export function InlineTaskComposer({
   categories,
   categoryColumn,
   queueColumn,
+  milestoneColumn,
   onClose,
   onSaved,
   onCreatePending,
@@ -252,6 +256,7 @@ export function InlineTaskComposer({
   categories: ClassificationOption[];
   categoryColumn: boolean;
   queueColumn: boolean;
+  milestoneColumn: boolean;
   onClose: () => void;
   onSaved: (result: TaskMutationResult) => void;
   onCreatePending: (draft: TaskCreateDraft) => void;
@@ -299,6 +304,7 @@ export function InlineTaskComposer({
           categories={categories}
           categoryColumn={categoryColumn}
           queueColumn={queueColumn}
+          milestoneColumn={milestoneColumn}
           onSaved={onSaved}
           onCreatePending={onCreatePending}
           onCreateFailed={onCreateFailed}

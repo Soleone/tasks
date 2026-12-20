@@ -508,6 +508,7 @@ export function TaskList({
     [savedRows, pendingRowOrder, sortField, filterIdentity],
   );
   const queueColumn = visibleRows.some((row) => queuePositions.has(row.task.id));
+  const milestoneColumn = visibleRows.some((row) => row.task.milestone !== null);
   const savedRowsRef = useRef(savedRows);
   useLayoutEffect(() => {
     savedRowsRef.current = savedRows;
@@ -2064,6 +2065,7 @@ export function TaskList({
             categories={categories}
             categoryColumn={!categoryFilter}
             queueColumn={queueColumn}
+            milestoneColumn={milestoneColumn}
             onClose={onCloseComposer}
             onSaved={onComposerSaved}
             onCreatePending={onCreatePending}
@@ -2149,6 +2151,7 @@ export function TaskList({
                     categories={categories}
                     categoryColumn={!categoryFilter}
                     queueColumn={queueColumn}
+                    milestoneColumn={milestoneColumn}
                     onClose={onCloseComposer}
                     onSaved={onComposerSaved}
                     onCreatePending={onCreatePending}
@@ -2179,6 +2182,7 @@ export function TaskList({
                     queueArrival={
                       queueArrival?.taskId === row.task.id ? queueArrival.arrival : undefined
                     }
+                    milestoneColumn={milestoneColumn}
                     showCompletedAt={sortField === "closed"}
                     completedClockOnly={
                       lens?.kind === "done" &&
