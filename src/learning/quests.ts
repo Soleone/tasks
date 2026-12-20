@@ -355,6 +355,23 @@ const QUEST_DEFINITIONS = [
         success: "Back where you were",
       },
     ],
+    touch: [
+      {
+        move: "milestone.step",
+        prompt: "Long-press a task, tap Milestone, then Milestone 1",
+        success: "{}",
+      },
+      {
+        move: "milestone.step",
+        prompt: "Put another task of the same category in milestone 1 too",
+        success: "{}",
+      },
+      {
+        move: "milestone.step",
+        prompt: "Long-press it again and move it to milestone 2, for later",
+        success: "{}",
+      },
+    ],
   },
   {
     id: "goals",

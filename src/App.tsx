@@ -1126,6 +1126,10 @@ export default function App({
           setHelpOpen(false);
           void taskListRef.current?.queueTask(task, front);
         }}
+        onStepMilestone={(task, backward) => {
+          setHelpOpen(false);
+          void taskListRef.current?.stepMilestone(task, backward);
+        }}
         onPauseTask={(task) => void pauseTaskFromPalette(task)}
         onCopyTask={(task) => void copyTaskText(task)}
         onCopyImage={(task) =>

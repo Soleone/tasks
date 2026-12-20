@@ -14,6 +14,7 @@ import {
   Link2,
   ListChevronsUpDown,
   ListEnd,
+  Package,
   Pencil,
 } from "lucide-react";
 import { cn } from "cn";
@@ -51,6 +52,9 @@ export type TaskContextActions = {
   onAddBlocker: (task: TaskView) => void;
   onMoveUnder: (task: TaskView) => void;
   onQueue: (task: TaskView) => void;
+  /** The name, if any, of each milestone the task can join, from 1 on. */
+  milestoneNames: (string | undefined)[];
+  onMilestone: (task: TaskView, milestone: number | null) => void;
   onCreateChild: (task: TaskView) => void;
   detailsShown: boolean;
   onToggleDetails: (task: TaskView) => void;
@@ -193,6 +197,32 @@ export function TaskContextMenu({
                 <ListEnd aria-hidden="true" />
                 {task.queue === null ? "Add to queue" : "Take out of queue"}
               </ContextMenuItem>
+            )}
+            {task.status === "done" || task.status === "canceled" ? null : (
+              <ContextMenuSub>
+                <ContextMenuSubTrigger>
+                  <Package aria-hidden="true" />
+                  Milestone
+                </ContextMenuSubTrigger>
+                <TaskContextSubContent>
+                  <ContextMenuRadioGroup
+                    value={task.milestone ?? 0}
+                    onValueChange={(milestone: number) =>
+                      actions.onMilestone(task, milestone === 0 ? null : milestone)
+                    }
+                  >
+                    <ContextMenuRadioItem value={0} closeOnClick>
+                      None
+                    </ContextMenuRadioItem>
+                    {actions.milestoneNames.map((name, index) => (
+                      <ContextMenuRadioItem key={index} value={index + 1} closeOnClick>
+                        Milestone {index + 1}
+                        {name ? <span className="text-muted-foreground">{name}</span> : null}
+                      </ContextMenuRadioItem>
+                    ))}
+                  </ContextMenuRadioGroup>
+                </TaskContextSubContent>
+              </ContextMenuSub>
             )}
             <ContextMenuItem
               disabled={task.status === "canceled"}

@@ -53,6 +53,7 @@ export function HelpPalette({
   onAddBlocker,
   onMoveUnder,
   onQueueTask,
+  onStepMilestone,
   onPauseTask,
   onCopyTask,
   onCopyImage,
@@ -82,6 +83,7 @@ export function HelpPalette({
   onAddBlocker: (task: TaskView) => void;
   onMoveUnder: (task: TaskView) => void;
   onQueueTask: (task: TaskView, front: boolean) => void;
+  onStepMilestone: (task: TaskView, backward: boolean) => void;
   onPauseTask: (task: TaskView) => void;
   onCopyTask: (task: TaskView) => void;
   onCopyImage: (task: TaskView) => void;
@@ -121,6 +123,8 @@ export function HelpPalette({
     "move-under": activeTask ? () => onMoveUnder(activeTask) : undefined,
     "queue-task": activeTask ? () => onQueueTask(activeTask, false) : undefined,
     "queue-first": activeTask ? () => onQueueTask(activeTask, true) : undefined,
+    "milestone-next": activeTask ? () => onStepMilestone(activeTask, false) : undefined,
+    "milestone-back": activeTask ? () => onStepMilestone(activeTask, true) : undefined,
     "undo-status": canUndoStatus ? onUndoStatus : undefined,
     redo: canRedo ? onRedo : undefined,
   };

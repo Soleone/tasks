@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { addDays, localToday } from "@/backend/dueDate";
 import { AppWorkspace } from "@/testing/appWorkspace";
@@ -200,6 +200,55 @@ describe("milestones", () => {
     await workspace.change("task.complete", first.id);
     await waitFor(() => expect(milestoneMarkers()).toEqual(["Milestone 1"]));
     await user.keyboard("{Shift>}m{/Shift}");
+    await waitFor(() => expect(milestoneMarkers()).toEqual([]));
+  });
+
+  test("milestone.step: the task menu's Milestone submenu offers the category's milestones and one more, up to three", async () => {
+    await workspace.create("A");
+    await workspace.create("B");
+    const { user } = await workspace.render();
+    async function pick(title: string, choice: string): Promise<void> {
+      fireEvent.contextMenu(screen.getByText(title).closest('[role="option"]')!, {
+        clientX: 30,
+        clientY: 60,
+      });
+      const menu = await screen.findByRole("menu", { name: `Actions for ${title}` });
+      await user.click(within(menu).getByRole("menuitem", { name: "Milestone" }));
+      // The submenu's positioner keeps pointer-events off while it opens, which user-event refuses.
+      fireEvent.click(await screen.findByRole("menuitemradio", { name: choice }));
+    }
+    await pick("A", "Milestone 1");
+    await waitFor(() => expect(milestoneMarkers()).toEqual(["Milestone 1"]));
+    await pick("B", "Milestone 2");
+    await waitFor(() => expect(milestoneMarkers()).toEqual(["Milestone 2", "Milestone 1"]));
+    fireEvent.contextMenu(screen.getByText("A").closest('[role="option"]')!, {
+      clientX: 30,
+      clientY: 60,
+    });
+    const menu = await screen.findByRole("menu", { name: "Actions for A" });
+    await user.click(within(menu).getByRole("menuitem", { name: "Milestone" }));
+    // A, alone in milestone 1, can join B's or leave; a new one after B's would leave 1 empty.
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole("menuitemradio")
+          .map((item) => item.textContent)
+          .filter((text) => text?.startsWith("Milestone") || text === "None"),
+      ).toEqual(["None", "Milestone 1", "Milestone 2"]),
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "None" }));
+    await waitFor(() => expect(milestoneMarkers()).toEqual(["Milestone 2"]));
+  });
+
+  test("milestone.step: the palette steps the active task through milestones", async () => {
+    await workspace.create("A");
+    const { user } = await workspace.render();
+    await expectActive("A");
+    await user.keyboard("{Control>}k{/Control}");
+    await user.click(await screen.findByRole("option", { name: /Next milestone/ }));
+    await waitFor(() => expect(milestoneMarkers()).toEqual(["Milestone 1"]));
+    await user.keyboard("{Control>}k{/Control}");
+    await user.click(await screen.findByRole("option", { name: /Previous milestone/ }));
     await waitFor(() => expect(milestoneMarkers()).toEqual([]));
   });
 });

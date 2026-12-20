@@ -200,6 +200,7 @@ const MOVE_DEFINITIONS = [
       label: "Put a task in a milestone, or the next one",
       keys: ["milestone.forward", "milestone.back"],
     },
+    touch: { label: "Long-press a task to put it in a milestone" },
   },
   {
     id: "milestone.lens",

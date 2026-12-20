@@ -64,6 +64,8 @@ export type HelpEntry = {
     | "move-under"
     | "queue-task"
     | "queue-first"
+    | "milestone-next"
+    | "milestone-back"
     | "pause-task"
     | "new-task"
     | "new-child-task"
@@ -354,12 +356,14 @@ export function helpGroups(): { heading: string; entries: HelpEntry[] }[] {
           hint: "Into the category's next milestone, out after the last",
           icon: Milestone,
           keys: caps("milestone.forward"),
+          action: "milestone-next",
           keywords: "m milestone release batch group plan next",
         },
         {
           label: "Previous milestone",
           icon: Milestone,
           keys: caps("milestone.back"),
+          action: "milestone-back",
           keywords: "shift m milestone release batch group back remove",
         },
         {

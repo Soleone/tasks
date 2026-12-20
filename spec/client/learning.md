@@ -21,7 +21,7 @@ Each quest teaches a handful of moves in an order where every step makes sense o
 | First things first | Priority, effort and sorting by them | `]` or `[`, `.` or `,`, `S` `P`, `S` `E`, `S` `C` | long-press, Effort |
 | Find your way | Moving around, filters and search | `↑↓`, `Home`/`End`, `F` then a key, `/`, `Escape` | |
 | Line it up | Queue what's next, put the urgent one first and work it off | `C`, `Enter`, `Q`, `Q` on another task, `Shift+Q`, `W`, `Ctrl/⌘+↑↓`, `W` | long-press, Add to queue, the queue count, the queue count |
-| Ship it | Milestones: a few tasks of a category to finish together, like a release | `M`, `M` on another task in its category, `M`, `F` `M`, `Enter` on a header, `F` `M` | |
+| Ship it | Milestones: a few tasks of a category to finish together, like a release | `M`, `M` on another task in its category, `M`, `F` `M`, `Enter` on a header, `F` `M` | long-press, Milestone 1, Milestone 1 on another task, Milestone 2 |
 | Goals | A goal for each day, and a look back at how every day went | `Ctrl/⌘+,` and a goal under Goals, `Escape` then `G`, `Shift+G`, `G` | |
 | After the fact | Logging what you already did, so it counts toward today's goal | `L`, `Enter`, `D`, `D` | |
 | Plan ahead | Due dates, tags and what's due now | `C`, `!`, `#`, `Enter`, `!`, `!`, `#` picker, `Escape` | +, `!`, `#`, Save, the due count, the due count |

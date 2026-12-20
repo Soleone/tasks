@@ -146,6 +146,7 @@ export type TaskListHandle = {
   clearActiveTaskSelection: () => void;
   getActiveTask: () => TaskView | undefined;
   queueTask: (task: TaskView, front: boolean) => Promise<void>;
+  stepMilestone: (task: TaskView, backward: boolean) => Promise<void>;
   waitForWrites: () => Promise<void>;
 };
 
@@ -601,10 +602,13 @@ export function TaskList({
     }
   });
 
-  // The palette queues through the handle, which outlives this render's `queueTask`.
+  // The palette queues and steps milestones through the handle, which outlives this render's
+  // functions.
   const queueTaskRef = useRef(queueTask);
+  const stepMilestoneRef = useRef(stepMilestone);
   useEffect(() => {
     queueTaskRef.current = queueTask;
+    stepMilestoneRef.current = stepMilestone;
   });
   useImperativeHandle(
     ref,
@@ -629,6 +633,7 @@ export function TaskList({
         }
       },
       queueTask: (task, front) => queueTaskRef.current(task, front),
+      stepMilestone: (task, backward) => stepMilestoneRef.current(task, backward, "pointer"),
     }),
     [selectionHandle],
   );
@@ -1492,14 +1497,10 @@ export function TaskList({
   }
 
   /**
-   * `M` moves the task into its category's next milestone, and out after the last; `Shift+M` steps
-   * back. The last is a new one after the others, up to the third.
+   * The other tasks of the task's category in a milestone. The last milestone it can join is a new
+   * one after theirs, up to the third.
    */
-  function stepMilestone(task: TaskView, backward: boolean): Promise<void> {
-    if (task.status === "done" || task.status === "canceled") {
-      announce("Done and canceled tasks can't join a milestone.");
-      return Promise.resolve();
-    }
+  function milestonePeers(task: TaskView): { peers: TaskView[]; last: number } {
     // shortcut: counts only the milestones of loaded tasks, so one whose tasks are all filtered out
     // is skipped; ask the backend for the category's count if that starts to matter.
     const peers = [...tasks, ...contextTasks].filter(
@@ -1508,17 +1509,40 @@ export function TaskList({
         other.category?.slug === task.category?.slug &&
         other.milestone !== null,
     );
-    const last = Math.min(3, new Set(peers.map((other) => other.milestone)).size + 1);
+    return { peers, last: Math.min(3, new Set(peers.map((other) => other.milestone)).size + 1) };
+  }
+
+  /**
+   * `M` moves the task into its category's next milestone, and out after the last; `Shift+M` steps
+   * back.
+   */
+  function stepMilestone(
+    task: TaskView,
+    backward: boolean,
+    via: "keys" | "pointer" = "keys",
+  ): Promise<void> {
+    const { last } = milestonePeers(task);
     const current = task.milestone ?? 0;
     const target = backward ? (current === 0 ? last : current - 1) : current + 1;
-    const milestone = target === 0 || target > last ? null : target;
+    return setMilestone(task, target === 0 || target > last ? null : target, via);
+  }
+
+  function setMilestone(
+    task: TaskView,
+    milestone: number | null,
+    via: "keys" | "pointer",
+  ): Promise<void> {
+    if (task.status === "done" || task.status === "canceled") {
+      announce("Done and canceled tasks can't join a milestone.");
+      return Promise.resolve();
+    }
     if (milestone === task.milestone) return Promise.resolve();
     practice(
       "milestone.step",
-      "keys",
+      via,
       milestone === null ? "Out of milestones" : `In milestone ${milestone}`,
     );
-    const peer = peers.find((other) => other.milestone === milestone);
+    const peer = milestonePeers(task).peers.find((other) => other.milestone === milestone);
     return setTaskLevel(
       task,
       { milestone },
@@ -1678,6 +1702,19 @@ export function TaskList({
     onToggleDetails();
   }
 
+  /** The name, if any, of each milestone the task can join, from 1 on. */
+  function milestoneChoices(task: TaskView): (string | undefined)[] {
+    const { peers, last } = milestonePeers(task);
+    return Array.from({ length: last }, (_, index) => {
+      const peer = peers.find((other) => other.milestone === index + 1);
+      return savedMilestoneName(
+        milestoneNames,
+        task.category?.slug ?? "",
+        peer?.milestoneRank ?? null,
+      );
+    });
+  }
+
   function contextActions(row: VisibleTaskRow, index: number): TaskContextActions {
     return {
       disabled:
@@ -1708,6 +1745,8 @@ export function TaskList({
         practice("queue.add", "pointer");
         void queueTask(task, false);
       },
+      milestoneNames: milestoneChoices(row.task),
+      onMilestone: (task, milestone) => void setMilestone(task, milestone, "pointer"),
       onCreateChild: (task) => {
         practice("capture.child", "pointer");
         returnToList();
