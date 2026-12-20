@@ -157,6 +157,7 @@ for (const id of ["cli-literal", "cli-text", "cli-key-context"]) {
                   "queue",
                   "milestone",
                   "milestoneRank",
+                  "milestoneProgress",
                 ].includes(field),
             ),
           ),

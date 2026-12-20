@@ -243,7 +243,30 @@ describe("milestone headers", () => {
         .getAllByRole("option")
         .filter((option) => option.hasAttribute("data-milestone-header"))
         .map((option) => option.getAttribute("aria-label")),
-    ).toEqual(["Milestone 1, app, milestone 1", "Milestone 1, launch, milestone 1"]);
+    ).toEqual([
+      "Milestone 1, app, milestone 1, 0 of 1 done",
+      "Milestone 1, launch, milestone 1, 0 of 2 done",
+    ]);
+  });
+
+  test("milestone.progress: a header counts its milestone's tasks done and in all, leaving canceled ones out", async () => {
+    const done = await workspace.create("Done");
+    const dropped = await workspace.create("Dropped");
+    await workspace.create("Left");
+    const { user } = await workspace.render();
+    await expectRows(["Left", "Dropped", "Done"]);
+    await user.keyboard("m{ArrowDown}m{ArrowDown}m");
+    await waitFor(() => expect(milestoneMarkers()).toHaveLength(3));
+    // The marks show before their writes land.
+    for (const task of [done, dropped])
+      await waitFor(async () => expect((await workspace.task(task.id)).milestone).toBe(1));
+    await workspace.change("task.complete", done.id);
+    await workspace.change("task.cancel", dropped.id);
+    await user.keyboard("fm");
+    await expectRows(["# Milestone 1", "Left"]);
+    await waitFor(() =>
+      expect(document.querySelector("[data-milestone-progress]")?.textContent).toBe("1/2"),
+    );
   });
 });
 

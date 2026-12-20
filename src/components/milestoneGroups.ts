@@ -10,6 +10,8 @@ export type MilestoneHeader = {
   number: number;
   /** The stored rank its name is kept under; null until the list loads it. */
   rank: number | null;
+  /** Its tasks done and in all; null until the list loads them. */
+  progress: { done: number; total: number } | null;
 };
 
 /** The name a category's milestone was given, if any. */
@@ -37,7 +39,13 @@ export function milestoneHeaders(rows: readonly VisibleTaskRow[]): Map<number, M
     const slug = task.category?.slug ?? "";
     const key = `${slug}:${task.milestone}`;
     if (key !== previous)
-      headers.set(index, { key, slug, number: task.milestone, rank: task.milestoneRank });
+      headers.set(index, {
+        key,
+        slug,
+        number: task.milestone,
+        rank: task.milestoneRank,
+        progress: task.milestoneProgress,
+      });
     previous = key;
   });
   return headers;

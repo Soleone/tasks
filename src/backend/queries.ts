@@ -16,6 +16,8 @@ export type TaskProjection = Omit<CanonicalTask, "queue" | "milestone"> & {
   milestone: number | null;
   /** The stored rank behind that number, which never changes, so a milestone's name can follow it. */
   milestoneRank: number | null;
+  /** Its milestone's tasks done and in all, canceled ones left out; null with `milestone`. */
+  milestoneProgress: { done: number; total: number } | null;
   version: number;
   blockedByIds: string[];
 };
@@ -57,9 +59,24 @@ function openMilestones(tasks: CanonicalTask[]): Map<string | null, number[]> {
   return new Map([...ranks].map(([category, set]) => [category, [...set].sort((a, b) => a - b)]));
 }
 
+/** Each milestone's tasks done and in all, by category and rank; canceled tasks don't ship, so don't count. */
+function milestoneProgress(tasks: CanonicalTask[]): Map<string, { done: number; total: number }> {
+  const progress = new Map<string, { done: number; total: number }>();
+  for (const task of tasks) {
+    if (task.milestone === undefined || task.status === "canceled") continue;
+    const key = `${task.category}:${task.milestone}`;
+    const tally = progress.get(key) ?? { done: 0, total: 0 };
+    tally.total += 1;
+    if (task.status === "done") tally.done += 1;
+    progress.set(key, tally);
+  }
+  return progress;
+}
+
 export function projectTasks(tasks: CanonicalTask[], authority: QueryAuthority): TaskProjection[] {
   const byId = new Map(tasks.map((task) => [task.id, task]));
   const milestones = openMilestones(tasks);
+  const progress = milestoneProgress(tasks);
   return tasks.map(({ milestone, ...task }) => {
     const number =
       milestone === undefined
@@ -75,6 +92,7 @@ export function projectTasks(tasks: CanonicalTask[], authority: QueryAuthority):
       queue: task.queue ?? null,
       milestone: number,
       milestoneRank: number === null ? null : milestone!,
+      milestoneProgress: number === null ? null : progress.get(`${task.category}:${milestone}`)!,
       version: authority.versions.get(task.id)!,
       blockedByIds: task.dependencyIds.filter((id) => byId.get(id)!.status !== "canceled"),
     };

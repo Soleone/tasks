@@ -18,9 +18,20 @@ function invalidTaskResult(): never {
   throw new Error("The backend returned invalid task data; retain the original request");
 }
 
+const isCount = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && (value as number) >= 0;
+
+// Optional like milestoneRank: a backend from before it leaves the counts out.
+function isProgress(value: unknown): value is { done: number; total: number } {
+  return (
+    isRecord(value) && isCount(value.done) && isCount(value.total) && value.done <= value.total
+  );
+}
+
 export function parseTaskProjection(value: unknown): TaskProjection {
   if (!isRecord(value)) invalidTaskResult();
-  const { version, blockedByIds, queue, milestone, milestoneRank, ...fields } = value;
+  const { version, blockedByIds, queue, milestone, milestoneRank, milestoneProgress, ...fields } =
+    value;
   if (
     typeof fields.id !== "string" ||
     typeof version !== "number" ||
@@ -58,6 +69,7 @@ export function parseTaskProjection(value: unknown): TaskProjection {
     milestone: task.milestone ?? null,
     // Optional like the fields above, so results from before it still read.
     milestoneRank: (milestoneRank as number | undefined) ?? null,
+    milestoneProgress: isProgress(milestoneProgress) ? milestoneProgress : null,
     version,
     blockedByIds,
   };

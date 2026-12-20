@@ -51,6 +51,7 @@ const projection = {
   queue: null,
   milestone: null,
   milestoneRank: null,
+  milestoneProgress: null,
   version: 1,
   blockedByIds: [],
 };

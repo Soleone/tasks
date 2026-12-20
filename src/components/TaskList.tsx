@@ -1513,6 +1513,7 @@ export function TaskList({
     const target = backward ? (current === 0 ? last : current - 1) : current + 1;
     const milestone = target === 0 || target > last ? null : target;
     if (milestone === task.milestone) return Promise.resolve();
+    const peer = peers.find((other) => other.milestone === milestone);
     return setTaskLevel(
       task,
       { milestone },
@@ -1520,8 +1521,9 @@ export function TaskList({
       {
         ...task,
         milestone,
-        // Its header keeps the name it shows until the backend answers.
-        milestoneRank: peers.find((other) => other.milestone === milestone)?.milestoneRank ?? null,
+        // Its header keeps the name and counts it shows until the backend answers.
+        milestoneRank: peer?.milestoneRank ?? null,
+        milestoneProgress: peer?.milestoneProgress ?? null,
       },
     );
   }

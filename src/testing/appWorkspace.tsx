@@ -21,6 +21,7 @@ export type SeededTask = {
   dependencyIds: string[];
   description: string;
   category: string | null;
+  milestone: number | null;
   tags: string[];
   due: string | null;
   effort: number;

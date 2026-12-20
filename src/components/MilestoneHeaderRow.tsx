@@ -51,7 +51,9 @@ export function MilestoneHeaderRow({
       id={headerElementId(header.key)}
       role="option"
       aria-selected={false}
-      aria-label={`${shown}${category ? `, ${category}` : ""}, milestone ${header.number}`}
+      aria-label={`${shown}${category ? `, ${category}` : ""}, milestone ${header.number}${
+        header.progress ? `, ${header.progress.done} of ${header.progress.total} done` : ""
+      }`}
       data-milestone-header={header.key}
       className={cn(
         "group/header flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg pr-3 pl-2",
@@ -85,6 +87,14 @@ export function MilestoneHeaderRow({
           {shown}
         </span>
       )}
+      {header.progress ? (
+        <span
+          className="ml-1 text-xs text-muted-foreground/70 tabular-nums"
+          data-milestone-progress
+        >
+          {header.progress.done}/{header.progress.total}
+        </span>
+      ) : null}
       <span className="flex-1" />
       <MilestoneMark number={header.number} name={name} className="" />
       {queueColumn ? <span className="w-7 shrink-0 sm:w-10" /> : null}
