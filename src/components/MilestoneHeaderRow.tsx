@@ -54,7 +54,7 @@ export function MilestoneHeaderRow({
       aria-label={`${shown}${category ? `, ${category}` : ""}, milestone ${header.number}`}
       data-milestone-header={header.key}
       className={cn(
-        "flex h-7 shrink-0 items-center gap-1 rounded-lg pr-3 pl-2",
+        "group/header flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg pr-3 pl-2",
         active && "bg-primary/10",
       )}
       onClick={onActivate}
@@ -78,7 +78,10 @@ export function MilestoneHeaderRow({
           onBlur={(event) => finish(event.currentTarget.value.trim() || null)}
         />
       ) : (
-        <span data-milestone-name className="truncate text-xs font-medium text-muted-foreground">
+        <span
+          data-milestone-name
+          className="truncate text-xs font-medium text-muted-foreground group-hover/header:text-foreground"
+        >
           {shown}
         </span>
       )}
