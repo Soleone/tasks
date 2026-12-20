@@ -1513,6 +1513,11 @@ export function TaskList({
     const target = backward ? (current === 0 ? last : current - 1) : current + 1;
     const milestone = target === 0 || target > last ? null : target;
     if (milestone === task.milestone) return Promise.resolve();
+    practice(
+      "milestone.step",
+      "keys",
+      milestone === null ? "Out of milestones" : `In milestone ${milestone}`,
+    );
     const peer = peers.find((other) => other.milestone === milestone);
     return setTaskLevel(
       task,
@@ -1805,7 +1810,10 @@ export function TaskList({
       clearSelection,
       handleHorizontalNavigation,
       editTask: onEdit,
-      renameActiveHeader: () => setRenamingHeader(activeHeader),
+      renameActiveHeader: () => {
+        practice("milestone.name");
+        setRenamingHeader(activeHeader);
+      },
       copyTask: copyActiveTask,
       copyImage: copyNewestImage,
       openTaskMenu,
@@ -1825,6 +1833,7 @@ export function TaskList({
         renaming={header.key === renamingHeader}
         queueColumn={queueColumn}
         onActivate={() => {
+          practice("milestone.name", "pointer");
           activateHeader(header.key);
           setRenamingHeader(header.key);
         }}

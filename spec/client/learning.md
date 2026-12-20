@@ -19,15 +19,16 @@ Each quest teaches a handful of moves in an order where every step makes sense o
 | Task basics | Create, edit and complete a task in about a minute | `C`, `Enter`, `Enter` on the task, `Enter`, `Space`, `Space`, `D`, `D` | +, Save, the task, Save, status icon, status icon, the done count, the done count |
 | In its place | Categories, and seeing one at a time | `C`, `@`, `Enter`, `→`, `C`, `Enter`, `←`, `@` picker, `←` | +, `@`, Save |
 | First things first | Priority, effort and sorting by them | `]` or `[`, `.` or `,`, `S` `P`, `S` `E`, `S` `C` | long-press, Effort |
-| Plan ahead | Due dates, tags and what's due now | `C`, `!`, `#`, `Enter`, `!`, `!`, `#` picker, `Escape` | +, `!`, `#`, Save, the due count, the due count |
-| Change of plans | Step back, pause, undo and cancel, on a task made to practice on | `C`, `Enter`, `Space`, `Shift+Space`, `P`, `Ctrl/⌘+Z`, `Delete` | |
 | Find your way | Moving around, filters and search | `↑↓`, `Home`/`End`, `F` then a key, `/`, `Escape` | |
-| Shape your list | Child tasks, collapsing, blockers and reordering | `Shift+C`, `Enter`, `←` twice, `→`, `U`, `B`, `Shift+↓`, `Ctrl/⌘+↑↓`, `Ctrl/⌘+Home/End` | long-press, Move under, Blockers |
-| Line it up | Queue what's next, put the urgent one first and work it off | `Q`, `Q` on another task, `Shift+Q`, `W`, `Ctrl/⌘+↑↓`, `W` | long-press, Add to queue, the queue count, the queue count |
-| In detail | Descriptions, images and seeing them in the list | `Enter` on a task, `Tab` to the description, `Ctrl/⌘+V` an image, `Ctrl/⌘+Enter`, `Ctrl/⌘+Shift+C`, `V`, `Shift+V` | |
-| Fast hands | Quicker edits: completing, un-lifting and copying | `Enter` on a task, `Tab` completion, `Tab` then `Backspace` on a pill, `Tab` then `Enter`, `Ctrl/⌘+C` | |
+| Line it up | Queue what's next, put the urgent one first and work it off | `C`, `Enter`, `Q`, `Q` on another task, `Shift+Q`, `W`, `Ctrl/⌘+↑↓`, `W` | long-press, Add to queue, the queue count, the queue count |
+| Ship it | Milestones: a few tasks of a category to finish together, like a release | `M`, `M` on another task in its category, `M`, `F` `M`, `Enter` on a header, `F` `M` | |
 | Goals | A goal for each day, and a look back at how every day went | `Ctrl/⌘+,` and a goal under Goals, `Escape` then `G`, `Shift+G`, `G` | |
 | After the fact | Logging what you already did, so it counts toward today's goal | `L`, `Enter`, `D`, `D` | |
+| Plan ahead | Due dates, tags and what's due now | `C`, `!`, `#`, `Enter`, `!`, `!`, `#` picker, `Escape` | +, `!`, `#`, Save, the due count, the due count |
+| Change of plans | Step back, pause, undo and cancel, on a task made to practice on | `C`, `Enter`, `Space`, `Shift+Space`, `P`, `Ctrl/⌘+Z`, `Delete` | |
+| Shape your list | Child tasks, collapsing, blockers and reordering | `Shift+C`, `Enter`, `←` twice, `→`, `U`, `B`, `Shift+↓`, `Ctrl/⌘+↑↓`, `Ctrl/⌘+Home/End` | long-press, Move under, Blockers |
+| In detail | Descriptions, images and seeing them in the list | `Enter` on a task, `Tab` to the description, `Ctrl/⌘+V` an image, `Ctrl/⌘+Enter`, `Ctrl/⌘+Shift+C`, `V`, `Shift+V` | |
+| Fast hands | Quicker edits: completing, un-lifting and copying | `Enter` on a task, `Tab` completion, `Tab` then `Backspace` on a pill, `Tab` then `Enter`, `Ctrl/⌘+C` | |
 | Make it yours | Themes, settings, a longer look back and where to look when you forget a key | `Alt+T`, `Ctrl/⌘+,`, `Shift+D`, `D`, `A`, `Ctrl/⌘+K`, `?`, `?` | |
 
 The first quest stays small: a task's life from creation to done. Each quest after it teaches one part of a task the same way: set it, see it in the list, narrow or sort the list by it, then put the view back. A step asks for exactly the key it names, so `S` `P` doesn't count for `S` `U`.

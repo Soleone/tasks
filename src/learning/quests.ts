@@ -220,6 +220,199 @@ const QUEST_DEFINITIONS = [
     ],
   },
   {
+    id: "find-your-way",
+    title: "Find your way",
+    summary: "Moving around, filters and search",
+    keyboard: [
+      {
+        move: "home.arrows",
+        prompt: "Press `↑` or `↓` to move between tasks",
+        success: "Moved",
+      },
+      {
+        move: "home.home-end",
+        prompt: "Press `Home` or `End` to jump to the first or last task",
+        success: "{} task",
+      },
+      {
+        move: "filter.mode",
+        prompt: "Press `filter.mode`, then one of the keys it shows to filter the list",
+        success: "Filtered",
+      },
+      {
+        move: "filter.search",
+        prompt: "Press `filter.search` to search",
+        success: "Searching. `Enter` applies it",
+      },
+      {
+        move: "filter.escape",
+        prompt: "Press `Esc` to clear the search and every filter",
+        success: "Filters cleared",
+      },
+    ],
+  },
+  {
+    id: "line-it-up",
+    title: "Line it up",
+    summary: "Queue what's next, put the urgent one first and work it off",
+    keyboard: [
+      {
+        move: "capture.open",
+        prompt: "Press `capture.open` for a task to line up",
+        success: "New task",
+      },
+      {
+        move: "capture.save",
+        prompt: "Type what needs doing, then press `Enter` to save it",
+        success: "Saved",
+        inEditor: true,
+      },
+      {
+        move: "queue.add",
+        prompt: "Press `queue.add` to queue the active task",
+        success: "Queued",
+      },
+      {
+        move: "queue.add",
+        prompt: "Move to another task and press `queue.add` to queue it behind the first",
+        success: "Queued",
+      },
+      {
+        move: "queue.front",
+        prompt: "Move to a third task and press `queue.front` to put it first",
+        success: "First in the queue",
+      },
+      {
+        move: "queue.lens",
+        prompt: "Press `queue.lens` to work off the queue",
+        success: "The queue",
+      },
+      {
+        move: "reorder.step",
+        prompt: `Press \`${modKey}\`+\`↑\` or \`↓\` to move a task through the queue`,
+        success: "Moved",
+      },
+      {
+        move: "queue.lens",
+        prompt: "Press `queue.lens` again to go back to your previous view",
+        success: "Back where you were",
+      },
+    ],
+    touch: [
+      {
+        move: "queue.add",
+        prompt: "Long-press a task and tap Add to queue",
+        success: "Queued",
+      },
+      {
+        move: "queue.lens",
+        prompt: "Tap the queue count up top to work off the queue",
+        success: "The queue",
+      },
+      {
+        move: "queue.lens",
+        prompt: "Tap the queue count again to go back to your previous view",
+        success: "Back where you were",
+      },
+    ],
+  },
+  {
+    id: "ship-it",
+    title: "Ship it",
+    summary: "Milestones: a few tasks of a category to finish together, like a release",
+    keyboard: [
+      {
+        move: "milestone.step",
+        prompt:
+          "Press `milestone.forward` to put the active task in its category's first milestone",
+        success: "{}",
+      },
+      {
+        move: "milestone.step",
+        prompt:
+          "Move to another task in the same category and press `milestone.forward` to add it too",
+        success: "{}",
+      },
+      {
+        move: "milestone.step",
+        prompt:
+          "Press `milestone.forward` again to push it to the next milestone. `milestone.back` steps back",
+        success: "{}",
+      },
+      {
+        move: "milestone.lens",
+        prompt: "Press `filter.mode`, then `M` to see your milestones",
+        success: "Milestones",
+      },
+      {
+        move: "milestone.name",
+        prompt: "Move to a milestone's header and press `Enter` to name it",
+        success: "Naming it. `Enter` saves",
+      },
+      {
+        move: "milestone.lens",
+        prompt: "Press `filter.mode`, then `M` again to go back to your previous view",
+        success: "Back where you were",
+      },
+    ],
+  },
+  {
+    id: "goals",
+    title: "Goals",
+    summary: "A goal for each day, and a look back at how every day went",
+    keyboard: [
+      {
+        move: "settings.goals",
+        prompt:
+          "Press `settings.open` for settings, then under Goals type how many tasks you'd like done a day",
+        success: "Goal set",
+      },
+      {
+        move: "goals.report",
+        prompt: "Press `Esc` to close settings, then `goals.report` to see how every day went",
+        success: "Goal report",
+      },
+      {
+        move: "goals.report-range",
+        prompt: "Press `goals.report-range` to see the whole year",
+        success: "This year",
+      },
+      {
+        move: "goals.report",
+        prompt: "Press `goals.report` again to go back to your list",
+        success: "Back where you were",
+      },
+    ],
+  },
+  {
+    id: "after-the-fact",
+    title: "After the fact",
+    summary: "Logging what you already did, so it counts toward today's goal",
+    keyboard: [
+      {
+        move: "capture.log",
+        prompt: "Press `capture.log` to log something you already did",
+        success: "Logging",
+      },
+      {
+        move: "capture.save",
+        prompt: "Type what you did, then press `Enter`. It counts toward today's goal",
+        success: "Counted",
+        inEditor: true,
+      },
+      {
+        move: "done.lens",
+        prompt: "Press `done.lens` to see how each goal is going",
+        success: "Done today",
+      },
+      {
+        move: "done.lens",
+        prompt: "Press `done.lens` again to go back to your previous view",
+        success: "Back where you were",
+      },
+    ],
+  },
+  {
     id: "plan-ahead",
     title: "Plan ahead",
     summary: "Due dates, tags and what's due now",
@@ -345,38 +538,6 @@ const QUEST_DEFINITIONS = [
     ],
   },
   {
-    id: "find-your-way",
-    title: "Find your way",
-    summary: "Moving around, filters and search",
-    keyboard: [
-      {
-        move: "home.arrows",
-        prompt: "Press `↑` or `↓` to move between tasks",
-        success: "Moved",
-      },
-      {
-        move: "home.home-end",
-        prompt: "Press `Home` or `End` to jump to the first or last task",
-        success: "{} task",
-      },
-      {
-        move: "filter.mode",
-        prompt: "Press `filter.mode`, then one of the keys it shows to filter the list",
-        success: "Filtered",
-      },
-      {
-        move: "filter.search",
-        prompt: "Press `filter.search` to search",
-        success: "Searching. `Enter` applies it",
-      },
-      {
-        move: "filter.escape",
-        prompt: "Press `Esc` to clear the search and every filter",
-        success: "Filters cleared",
-      },
-    ],
-  },
-  {
     id: "shape-your-list",
     title: "Shape your list",
     summary: "Child tasks, collapsing, blockers and reordering",
@@ -445,60 +606,6 @@ const QUEST_DEFINITIONS = [
         move: "pick.blocker",
         prompt: "Long-press again and tap Blockers",
         success: "Adding a blocker. Pick what's in the way",
-      },
-    ],
-  },
-  {
-    id: "line-it-up",
-    title: "Line it up",
-    summary: "Queue what's next, put the urgent one first and work it off",
-    keyboard: [
-      {
-        move: "queue.add",
-        prompt: "Press `queue.add` to queue the active task",
-        success: "Queued",
-      },
-      {
-        move: "queue.add",
-        prompt: "Move to another task and press `queue.add` to queue it behind the first",
-        success: "Queued",
-      },
-      {
-        move: "queue.front",
-        prompt: "Move to a third task and press `queue.front` to put it first",
-        success: "First in the queue",
-      },
-      {
-        move: "queue.lens",
-        prompt: "Press `queue.lens` to work off the queue",
-        success: "The queue",
-      },
-      {
-        move: "reorder.step",
-        prompt: `Press \`${modKey}\`+\`↑\` or \`↓\` to move a task through the queue`,
-        success: "Moved",
-      },
-      {
-        move: "queue.lens",
-        prompt: "Press `queue.lens` again to go back to your previous view",
-        success: "Back where you were",
-      },
-    ],
-    touch: [
-      {
-        move: "queue.add",
-        prompt: "Long-press a task and tap Add to queue",
-        success: "Queued",
-      },
-      {
-        move: "queue.lens",
-        prompt: "Tap the queue count up top to work off the queue",
-        success: "The queue",
-      },
-      {
-        move: "queue.lens",
-        prompt: "Tap the queue count again to go back to your previous view",
-        success: "Back where you were",
       },
     ],
   },
@@ -583,62 +690,6 @@ const QUEST_DEFINITIONS = [
         move: "copy.text",
         prompt: "Press `copy.text` to copy the task's text, ready to paste anywhere",
         success: "Copied",
-      },
-    ],
-  },
-  {
-    id: "goals",
-    title: "Goals",
-    summary: "A goal for each day, and a look back at how every day went",
-    keyboard: [
-      {
-        move: "settings.goals",
-        prompt:
-          "Press `settings.open` for settings, then under Goals type how many tasks you'd like done a day",
-        success: "Goal set",
-      },
-      {
-        move: "goals.report",
-        prompt: "Press `Esc` to close settings, then `goals.report` to see how every day went",
-        success: "Goal report",
-      },
-      {
-        move: "goals.report-range",
-        prompt: "Press `goals.report-range` to see the whole year",
-        success: "This year",
-      },
-      {
-        move: "goals.report",
-        prompt: "Press `goals.report` again to go back to your list",
-        success: "Back where you were",
-      },
-    ],
-  },
-  {
-    id: "after-the-fact",
-    title: "After the fact",
-    summary: "Logging what you already did, so it counts toward today's goal",
-    keyboard: [
-      {
-        move: "capture.log",
-        prompt: "Press `capture.log` to log something you already did",
-        success: "Logging",
-      },
-      {
-        move: "capture.save",
-        prompt: "Type what you did, then press `Enter`. It counts toward today's goal",
-        success: "Counted",
-        inEditor: true,
-      },
-      {
-        move: "done.lens",
-        prompt: "Press `done.lens` to see how each goal is going",
-        success: "Done today",
-      },
-      {
-        move: "done.lens",
-        prompt: "Press `done.lens` again to go back to your previous view",
-        success: "Back where you were",
       },
     ],
   },

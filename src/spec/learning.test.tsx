@@ -309,6 +309,32 @@ function startAt(quest: string, step: number, complete: string[] = []): void {
   );
 }
 
+test("quest.step: Ship it puts two tasks of a category in milestones, then names one in the milestones view", async () => {
+  await workspace.create("A");
+  await workspace.create("B");
+  startAt("ship-it", 0);
+  const { user } = await workspace.render();
+  await expectRows(["B", "A"]);
+  await user.keyboard("{ArrowDown}m");
+  await waitFor(() => expect(questLine()).toBe("In milestone 1"));
+  await expectStep(1);
+  await user.keyboard("{ArrowUp}m");
+  await expectStep(2);
+  await user.keyboard("m");
+  await waitFor(() => expect(questLine()).toBe("In milestone 2"));
+  await expectStep(3);
+  await user.keyboard("fm");
+  await expectRows(["# Milestone 1", "A", "# Milestone 2", "B"]);
+  await expectStep(4);
+  await user.keyboard("{Home}{ArrowDown}{Enter}");
+  await user.type(await screen.findByRole("textbox", { name: "Milestone name" }), "Beta{Enter}");
+  await expectStep(5);
+  await user.keyboard("fm");
+  await waitFor(() =>
+    expect(document.querySelector("[data-quest-complete=ship-it]")).not.toBeNull(),
+  );
+});
+
 test("quest.step: Change of plans pauses, undoes and cancels only its own practice task", async () => {
   const real = await workspace.create("Real task");
   startAt("change-of-plans", 0);
@@ -365,15 +391,16 @@ test("quest.complete: Make it yours, the last quest, is the finale and leaves th
     "first-task",
     "in-its-place",
     "first-things-first",
-    "plan-ahead",
-    "change-of-plans",
     "find-your-way",
-    "shape-your-list",
     "line-it-up",
-    "in-detail",
-    "fast-hands",
+    "ship-it",
     "goals",
     "after-the-fact",
+    "plan-ahead",
+    "change-of-plans",
+    "shape-your-list",
+    "in-detail",
+    "fast-hands",
   ]);
   const { user } = await workspace.render();
   await expectStep(0);
@@ -590,19 +617,20 @@ test("learn.panel: ? opens the quest log without taking focus, and ? closes it",
       "Task basics",
       "In its place",
       "First things first",
-      "Plan ahead",
-      "Change of plans",
       "Find your way",
-      "Shape your list",
       "Line it up",
-      "In detail",
-      "Fast hands",
+      "Ship it",
       "Goals",
       "After the fact",
+      "Plan ahead",
+      "Change of plans",
+      "Shape your list",
+      "In detail",
+      "Fast hands",
       "Make it yours",
     ],
   );
-  expect(panel.getAllByText("New")).toHaveLength(13);
+  expect(panel.getAllByText("New")).toHaveLength(14);
   expect(
     within(panel.getByRole("region", { name: "Task basics" }))
       .getAllByRole("listitem")

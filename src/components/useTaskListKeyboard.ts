@@ -114,6 +114,7 @@ function filterChoice(key: string, actions: HomeShortcutActions): (() => void) |
   if (key === "u") return actions.toggleUnblockedFilter;
   if (key === "m")
     return () => {
+      practice("milestone.lens");
       actions.returnToList();
       actions.toggleLens("milestones");
     };

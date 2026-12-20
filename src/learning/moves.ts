@@ -195,6 +195,21 @@ const MOVE_DEFINITIONS = [
     keyboard: { label: "Work off the queue", keys: ["queue.lens"] },
   },
   {
+    id: "milestone.step",
+    keyboard: {
+      label: "Put a task in a milestone, or the next one",
+      keys: ["milestone.forward", "milestone.back"],
+    },
+  },
+  {
+    id: "milestone.lens",
+    keyboard: { label: "Tasks by milestone", keys: ["filter.mode", "M"] },
+  },
+  {
+    id: "milestone.name",
+    keyboard: { label: "Name a milestone", keys: ["Enter"] },
+  },
+  {
     id: "copy.text",
     keyboard: { label: "Copy the active task's text", keys: ["copy.text"] },
   },
