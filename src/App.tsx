@@ -44,8 +44,7 @@ import { HelpPalette } from "@/components/HelpPalette";
 import { LearnIcon } from "@/components/LearnIcon";
 import { LearnPanel } from "@/components/LearnPanel";
 import { QuestCard } from "@/components/QuestCard";
-import { AgentChanges, DoneToday, DueNow, MilestoneLeft, Queue } from "@/components/LensCounts";
-import { savedMilestoneName } from "@/components/milestoneGroups";
+import { AgentChanges, DoneToday, DueNow, Queue } from "@/components/LensCounts";
 import { ConflictCount, ConflictDialog } from "@/components/SyncConflicts";
 import { TaskPicker, type TaskPickerMode } from "@/components/TaskPicker";
 import { useTheme } from "@/components/soleone/theme";
@@ -282,8 +281,7 @@ export default function App({
     queue,
     goals,
     week,
-    milestone,
-  } = useHeaderCounts(tasks, categoryFilter?.slug ?? null);
+  } = useHeaderCounts(tasks);
   const queuePositions = useMemo(() => new Map(queue.map((id, index) => [id, index + 1])), [queue]);
   const doneHistory = useDoneHistory(report !== null, tasks);
   // A day from the report shows that day's goals in the done lens.
@@ -846,18 +844,6 @@ export default function App({
           {/* The count stands apart from the joined group, so its pressed state keeps round corners. */}
           <div className="flex shrink-0 items-center">
             <ConflictCount total={syncConflicts.length} onOpen={() => setConflictsOpen(true)} />
-            {categoryFilter ? (
-              <MilestoneLeft
-                total={milestone.left}
-                name={savedMilestoneName(
-                  sharedSettings.milestones,
-                  categoryFilter.slug,
-                  milestone.rank,
-                )}
-                lensOn={lens?.kind === "milestones"}
-                onToggleLens={() => toggleLens("milestones")}
-              />
-            ) : null}
             <Queue
               total={queue.length}
               lensOn={lens?.kind === "queue"}

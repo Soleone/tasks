@@ -245,34 +245,7 @@ describe("milestone headers", () => {
         .map((option) => option.getAttribute("aria-label")),
     ).toEqual(["Milestone 1, app, milestone 1", "Milestone 1, launch, milestone 1"]);
   });
-
-  test("milestone.left: under a category filter the header counts what's left in its milestone 1", async () => {
-    const draft = await workspace.create("Draft", { category: "launch" });
-    await workspace.create("Post", { category: "launch" });
-    await workspace.create("Fix", { category: "app" });
-    const { user } = await workspace.render();
-    await expectRows(["Fix", "Post", "Draft"]);
-    await user.keyboard("m{ArrowDown}m{ArrowDown}m");
-    await waitFor(() => expect(milestoneMarkers()).toHaveLength(3));
-    expect(milestoneLeft()).toBeNull();
-    await user.keyboard("@");
-    await user.keyboard("launch{Enter}");
-    await expectRows(["Post", "Draft"]);
-    await waitFor(() =>
-      expect(milestoneLeft()?.getAttribute("aria-label")).toBe("2 left in milestone 1"),
-    );
-    await workspace.change("task.complete", draft.id);
-    await waitFor(() =>
-      expect(milestoneLeft()?.getAttribute("aria-label")).toBe("1 left in milestone 1"),
-    );
-    await user.click(milestoneLeft()!);
-    await expectRows(["# Milestone 1", "Post"]);
-  });
 });
-
-function milestoneLeft(): HTMLElement | null {
-  return document.querySelector("[data-lens-count=milestones]");
-}
 
 describe("queue", () => {
   test("queue.add: Q queues the active task at the back, and Q again takes it out", async () => {

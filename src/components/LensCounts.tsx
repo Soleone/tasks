@@ -1,12 +1,11 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { Bot, CalendarDays, CircleCheck, ListEnd, Package } from "lucide-react";
+import { Bot, CalendarDays, CircleCheck, ListEnd } from "lucide-react";
 import { preventFocusSteal } from "@/navigation";
 import { BindingKbd } from "@/components/variants/kbd";
 import { ariaShortcut, type BindingId } from "@/keymap";
 import { Tooltip, TooltipContent } from "@/components/variants/tooltip";
 import { TooltipTrigger } from "@/components/ui/tooltip";
-import { Kbd } from "@/components/ui/kbd";
 import { ToggleButton } from "@/components/variants/button";
 import type { ListLens } from "./listLens";
 import { isMet, type GoalsToday } from "@/goals";
@@ -36,8 +35,7 @@ function LensCount({
 }: LensCountProps & {
   kind: ListLens["kind"];
   label: string;
-  /** Its key, or null for a lens a two-key sequence opens, which the tip then names. */
-  shortcut: BindingId | null;
+  shortcut: BindingId;
   showLabel: string;
   holdPlace?: boolean;
   /** Shown even at zero, as the done count is while goals are set. */
@@ -60,7 +58,7 @@ function LensCount({
             aria-pressed={lensOn}
             tabIndex={-1}
             aria-label={`${total} ${label}`}
-            aria-keyshortcuts={shortcut ? ariaShortcut(shortcut) : undefined}
+            aria-keyshortcuts={ariaShortcut(shortcut)}
             data-lens-count={kind}
             onMouseDown={preventFocusSteal}
             onClick={onToggleLens}
@@ -72,7 +70,7 @@ function LensCount({
       <TooltipContent>
         {tip ?? (
           <>
-            {lensOn ? "Back to your list" : showLabel} {shortcut && <BindingKbd id={shortcut} />}
+            {lensOn ? "Back to your list" : showLabel} <BindingKbd id={shortcut} />
           </>
         )}
       </TooltipContent>
@@ -246,36 +244,6 @@ export function AgentChanges({
       showLabel={`Show what ${agents.length === 1 ? agents[0] : "agents"} changed`}
     >
       <Bot data-icon="inline-start" aria-hidden="true" />
-      <span data-lens-number>{props.total}</span>
-    </LensCount>
-  );
-}
-
-/**
- * Under a category filter, the open tasks left in its milestone 1: the release being worked on,
- * counting down to zero, where it hides.
- */
-export function MilestoneLeft({
-  name,
-  ...props
-}: LensCountProps & {
-  /** Milestone 1's name, if it was given one. */
-  name: string | undefined;
-}): ReactElement | null {
-  return (
-    <LensCount
-      {...props}
-      kind="milestones"
-      label={`left in ${name ?? "milestone 1"}`}
-      shortcut={null}
-      showLabel="Show milestones"
-      tip={
-        <>
-          {props.lensOn ? "Back to your list" : `Left in ${name ?? "milestone 1"}`} <Kbd>F M</Kbd>
-        </>
-      }
-    >
-      <Package data-icon="inline-start" aria-hidden="true" />
       <span data-lens-number>{props.total}</span>
     </LensCount>
   );

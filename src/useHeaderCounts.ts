@@ -20,8 +20,6 @@ type HeaderCounts = {
   goals: GoalsToday | null;
   /** With goals set, this week day by day, for the done lens's week (`goals.report-open`). */
   week: WeekDay[] | null;
-  /** Under a category filter, the open tasks left in its milestone 1 and that milestone's stored rank. */
-  milestone: { left: number; rank: number | null };
 };
 
 function lensQuery(lens: ListLens, limit = 1): TaskListQuery {
@@ -37,11 +35,11 @@ const QUEUE_LIMIT = 500;
  * week's done tasks give each goal's progress and the done count; a week holds far fewer than a
  * page.
  */
-async function countAll(settings: SharedSettings, category: string | null): Promise<HeaderCounts> {
+async function countAll(settings: SharedSettings): Promise<HeaderCounts> {
   const now = new Date();
   const goalsSet = hasGoals(settings);
   const {
-    lists: [due, queue, done, milestones],
+    lists: [due, queue, done],
   } = await listTasksTogether(
     [
       lensQuery({ kind: "due" }),
@@ -53,13 +51,9 @@ async function countAll(settings: SharedSettings, category: string | null): Prom
             limit: 500,
           }
         : lensQuery({ kind: "done", window: "day" }),
-      ...(category === null
-        ? []
-        : [{ ...lensQuery({ kind: "milestones" }, QUEUE_LIMIT), category }]),
     ],
     false,
   );
-  const first = (milestones?.tasks ?? []).filter((task) => task.milestone === 1);
   const goals = goalsToday(settings, done.tasks, now);
   const today = dayOf(settings, now);
   const week = goalsSet
@@ -74,7 +68,6 @@ async function countAll(settings: SharedSettings, category: string | null): Prom
     queue: queue.tasks.map((task) => task.id),
     goals,
     week,
-    milestone: { left: first.length, rank: first[0]?.milestoneRank ?? null },
   };
 }
 
@@ -83,10 +76,7 @@ async function countAll(settings: SharedSettings, category: string | null): Prom
  * set, how far each goal got today. They count again whenever the loaded list or the goals change, which covers this
  * client's changes, undo, redo and writes from the CLI or another device.
  */
-export function useHeaderCounts(
-  listTasksShown: readonly TaskView[],
-  category: string | null,
-): HeaderCounts {
+export function useHeaderCounts(listTasksShown: readonly TaskView[]): HeaderCounts {
   const settings = useSharedSettings();
   const [counts, setCounts] = useState<HeaderCounts>({
     doneToday: 0,
@@ -94,7 +84,6 @@ export function useHeaderCounts(
     queue: [],
     goals: null,
     week: null,
-    milestone: { left: 0, rank: null },
   });
   const querySequence = useRef(0);
 
@@ -102,7 +91,7 @@ export function useHeaderCounts(
     const count = async (): Promise<void> => {
       const sequence = ++querySequence.current;
       try {
-        const next = await countAll(settings, category);
+        const next = await countAll(settings);
         if (sequence === querySequence.current) setCounts(next);
       } catch {
         // The list reports backend failures; the counts keep their last answer.
@@ -111,7 +100,7 @@ export function useHeaderCounts(
     void count();
     const interval = window.setInterval(() => void count(), RECHECK_MS);
     return () => window.clearInterval(interval);
-  }, [listTasksShown, settings, category]);
+  }, [listTasksShown, settings]);
 
   return counts;
 }
