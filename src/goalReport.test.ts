@@ -21,6 +21,7 @@ const settings: SharedSettings = {
   dayEndsAt: "04:00",
   weekStartsOn: "monday",
   tally: {},
+  milestones: {},
 };
 const at = (day: number, hour = 10) => new Date(2026, 10, day, hour).toISOString();
 const app = (day: number) => ({ category: { slug: "app" }, closedAt: at(day) });

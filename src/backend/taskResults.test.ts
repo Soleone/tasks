@@ -19,6 +19,7 @@ const projection = {
   meta: {},
   queue: null,
   milestone: null,
+  milestoneRank: null,
   version: 7,
   blockedByIds: [],
 };

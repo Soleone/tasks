@@ -18,6 +18,7 @@ const base: SharedSettings = {
   dayEndsAt: "04:00",
   weekStartsOn: "monday",
   tally: {},
+  milestones: {},
 };
 // Wednesday 2026-11-11, 10:00 local: the week began Monday 04:00, five days are left.
 const now = new Date(2026, 10, 11, 10, 0);

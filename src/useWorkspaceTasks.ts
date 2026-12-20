@@ -453,7 +453,12 @@ export function useWorkspaceTasks({
       nextTasks = [...nextTasks].sort(compareQueue);
     // Milestones stay grouped, as the query groups them; the sort is stable.
     if (lens?.kind === "milestones")
-      nextTasks = [...nextTasks].sort((a, b) => a.milestone! - b.milestone!);
+      nextTasks = [...nextTasks].sort((a, b) => {
+        // Grouped like the backend: categories by slug, uncategorized last, then milestones.
+        const left = a.category?.slug ?? "~";
+        const right = b.category?.slug ?? "~";
+        return left < right ? -1 : left > right ? 1 : a.milestone! - b.milestone!;
+      });
     setTasks(nextTasks);
     if (totalDelta !== 0) setTotal((previous) => Math.max(previous + totalDelta, 0));
     syncContextTasks(nextTasks, updatedTasks);

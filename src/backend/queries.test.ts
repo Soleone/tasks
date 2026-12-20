@@ -22,6 +22,7 @@ function task(id: string, status: TaskStatus, closedAt: string | null): TaskProj
     meta: {},
     queue: null,
     milestone: null,
+    milestoneRank: null,
     orderKey: `a${id}`,
     createdAt: "2026-10-20T08:00:00.000Z",
     updatedAt: "2026-10-20T08:00:00.000Z",

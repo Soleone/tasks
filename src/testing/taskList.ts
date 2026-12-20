@@ -7,7 +7,10 @@ export function taskList(): HTMLElement {
   return screen.getByRole("listbox");
 }
 
+/** A task's title, or a milestone header's name after a `#`. */
 function titleOf(row: Element | null): string | null {
+  const header = row?.querySelector("[data-milestone-name]");
+  if (header) return `# ${header.textContent}`;
   return row?.querySelector("[data-slot=item-title]")?.textContent ?? null;
 }
 

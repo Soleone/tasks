@@ -38,6 +38,11 @@ export type SharedSettings = {
   dayEndsAt: string;
   weekStartsOn: Weekday;
   tally: Tally;
+  /**
+   * Milestone names by category slug (`""` for none), then by the milestone's stored rank, which
+   * stays put as finished milestones move the rest up.
+   */
+  milestones: Readonly<Record<string, Readonly<Record<string, string>>>>;
 };
 
 const DEFAULTS: SharedSettings = {
@@ -47,11 +52,14 @@ const DEFAULTS: SharedSettings = {
   dayEndsAt: "04:00",
   weekStartsOn: "monday",
   tally: {},
+  milestones: {},
 };
 const FORMAT = "tasks.shared";
 const SLUG = /^[a-z](?:[a-z0-9_-]*[a-z0-9_])?$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export const MAX_GOAL = 99;
+export const MAX_MILESTONE_NAME = 60;
+const RANK = /^[1-9]\d*$/;
 
 type SettingsFile = Record<string, unknown>;
 
@@ -91,6 +99,20 @@ function settingsOf(file: SettingsFile): SharedSettings {
       );
       if (kept.length > 0) tally[day] = Object.fromEntries(kept) as Record<string, number>;
     }
+  const milestones: Record<string, Record<string, string>> = {};
+  if (isRecord(file.milestones))
+    for (const [slug, names] of Object.entries(file.milestones)) {
+      if ((slug !== "" && !SLUG.test(slug)) || !isRecord(names)) continue;
+      const kept = Object.entries(names).filter(
+        ([rank, name]) =>
+          RANK.test(rank) &&
+          typeof name === "string" &&
+          name.trim() === name &&
+          name.length > 0 &&
+          name.length <= MAX_MILESTONE_NAME,
+      );
+      if (kept.length > 0) milestones[slug] = Object.fromEntries(kept) as Record<string, string>;
+    }
   const { dayEndsAt, weekStartsOn } = file;
   return {
     colors,
@@ -104,6 +126,7 @@ function settingsOf(file: SettingsFile): SharedSettings {
       ? (weekStartsOn as Weekday)
       : DEFAULTS.weekStartsOn,
     tally,
+    milestones,
   };
 }
 
@@ -215,6 +238,23 @@ export function setWeekStartsOn(day: Weekday): Promise<void> {
   });
 }
 
+/** Names a category's milestone by its rank; null or blank brings back its number. */
+export function setMilestoneName(slug: string, rank: number, name: string | null): Promise<void> {
+  const trimmed = name?.trim().slice(0, MAX_MILESTONE_NAME) || null;
+  return edit((file) => {
+    const names = withEntry(
+      isRecord(file.milestones) ? file.milestones[slug] : {},
+      String(rank),
+      trimmed,
+    );
+    file.milestones = withEntry(
+      file.milestones,
+      slug,
+      Object.keys(names).length > 0 ? names : null,
+    );
+  });
+}
+
 /** Adds the tasks Delete done tasks removed to the tally, onto what it already holds. */
 export function addToTally(added: Tally): Promise<void> {
   return edit((file) => {
@@ -229,10 +269,10 @@ export function addToTally(added: Tally): Promise<void> {
   });
 }
 
-/** A renamed category keeps its color and goal; one the new name already had wins. */
+/** A renamed category keeps its color, goal and milestone names; ones the new name already had win. */
 export function renameCategorySettings(from: string, to: string): Promise<void> {
   return edit((file) => {
-    for (const key of ["colors", "goals"] as const) {
+    for (const key of ["colors", "goals", "milestones"] as const) {
       const record = isRecord(file[key]) ? { ...file[key] } : {};
       if (!(from in record)) continue;
       if (!(to in record)) record[to] = record[from];

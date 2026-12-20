@@ -40,7 +40,14 @@ import {
   type SavedTask,
 } from "./TaskListRows";
 import { isDialogOpen, useTaskListKeyboard } from "./useTaskListKeyboard";
-import { useTaskListSelection, type ActiveTaskRequest } from "./useTaskListSelection";
+import {
+  headerElementId,
+  useTaskListSelection,
+  type ActiveTaskRequest,
+} from "./useTaskListSelection";
+import { milestoneHeaders, savedMilestoneName, type MilestoneHeader } from "./milestoneGroups";
+import { MilestoneHeaderRow } from "./MilestoneHeaderRow";
+import { setMilestoneName, useSharedSettings } from "@/platform/sharedSettings";
 import {
   forwardStatusTransition,
   reverseStatusTransition,
@@ -508,7 +515,19 @@ export function TaskList({
     [savedRows, pendingRowOrder, sortField, filterIdentity],
   );
   const queueColumn = visibleRows.some((row) => queuePositions.has(row.task.id));
-  const milestoneColumn = visibleRows.some((row) => row.task.milestone !== null);
+  const milestoneLens = lens?.kind === "milestones";
+  const headers = useMemo(
+    () => (milestoneLens ? milestoneHeaders(visibleRows) : new Map<number, MilestoneHeader>()),
+    [milestoneLens, visibleRows],
+  );
+  const headerKeys = useMemo(
+    () => new Map([...headers].map(([index, header]) => [index, header.key])),
+    [headers],
+  );
+  const { milestones: milestoneNames } = useSharedSettings();
+  const [renamingHeader, setRenamingHeader] = useState<string | null>(null);
+  // The lens's headers carry the milestone, so its rows leave the column out.
+  const milestoneColumn = !milestoneLens && visibleRows.some((row) => row.task.milestone !== null);
   const savedRowsRef = useRef(savedRows);
   useLayoutEffect(() => {
     savedRowsRef.current = savedRows;
@@ -530,6 +549,8 @@ export function TaskList({
   const hasMore = tasks.length < total;
   const {
     activeIndex,
+    activeHeader,
+    activateHeader,
     activeRow,
     activeTask,
     selectedIds,
@@ -545,6 +566,7 @@ export function TaskList({
   } = useTaskListSelection({
     tasks,
     visibleRows,
+    headers: headerKeys,
     filterIdentity,
     newTaskId,
     activeTaskRequest,
@@ -1480,17 +1502,13 @@ export function TaskList({
     }
     // shortcut: counts only the milestones of loaded tasks, so one whose tasks are all filtered out
     // is skipped; ask the backend for the category's count if that starts to matter.
-    const others = new Set(
-      [...tasks, ...contextTasks]
-        .filter(
-          (other) =>
-            other.id !== task.id &&
-            other.category?.slug === task.category?.slug &&
-            other.milestone !== null,
-        )
-        .map((other) => other.milestone),
+    const peers = [...tasks, ...contextTasks].filter(
+      (other) =>
+        other.id !== task.id &&
+        other.category?.slug === task.category?.slug &&
+        other.milestone !== null,
     );
-    const last = Math.min(3, others.size + 1);
+    const last = Math.min(3, new Set(peers.map((other) => other.milestone)).size + 1);
     const current = task.milestone ?? 0;
     const target = backward ? (current === 0 ? last : current - 1) : current + 1;
     const milestone = target === 0 || target > last ? null : target;
@@ -1499,7 +1517,12 @@ export function TaskList({
       task,
       { milestone },
       milestone === null ? "out of milestones" : `milestone ${milestone}`,
-      { ...task, milestone },
+      {
+        ...task,
+        milestone,
+        // Its header keeps the name it shows until the backend answers.
+        milestoneRank: peers.find((other) => other.milestone === milestone)?.milestoneRank ?? null,
+      },
     );
   }
 
@@ -1780,12 +1803,39 @@ export function TaskList({
       clearSelection,
       handleHorizontalNavigation,
       editTask: onEdit,
+      renameActiveHeader: () => setRenamingHeader(activeHeader),
       copyTask: copyActiveTask,
       copyImage: copyNewestImage,
       openTaskMenu,
     },
     { toolbarModeRef, composerOpenRef, list, section },
   );
+
+  function renderHeader(header: MilestoneHeader): ReactElement {
+    const name = savedMilestoneName(milestoneNames, header.slug, header.rank);
+    return (
+      <MilestoneHeaderRow
+        key={`header-${header.key}`}
+        header={header}
+        name={name}
+        category={categoryFilter ? null : header.slug || "No category"}
+        active={header.key === activeHeader}
+        renaming={header.key === renamingHeader}
+        queueColumn={queueColumn}
+        onActivate={() => {
+          activateHeader(header.key);
+          setRenamingHeader(header.key);
+        }}
+        onRename={(next) => {
+          setRenamingHeader(null);
+          list.current?.focus();
+          if (next === undefined || next === (name ?? null) || header.rank === null) return;
+          void setMilestoneName(header.slug, header.rank, next);
+          announce(next === null ? `Milestone ${header.number} has no name` : `Named ${next}`);
+        }}
+      />
+    );
+  }
 
   // Matching tasks, including those under a collapsed row; context ancestors don't count.
   const summaryTaskCount = total + (optimisticTask ? 1 : 0);
@@ -1812,9 +1862,11 @@ export function TaskList({
         ? "Nothing is due today or late."
         : lens.kind === "agents"
           ? "What agents change with the CLI on this device shows here."
-          : touch
-            ? "Tap the count to look further back."
-            : "Press Shift+D or choose the count to look further back.";
+          : lens.kind === "milestones"
+            ? "Tasks you put in a milestone show here, grouped by milestone."
+            : touch
+              ? "Tap the count to look further back."
+              : "Press Shift+D or choose the count to look further back.";
   const isDefaultActiveEmpty =
     !loading &&
     !error &&
@@ -2090,7 +2142,11 @@ export function TaskList({
           aria-multiselectable="true"
           aria-keyshortcuts="Escape C Shift+C Enter S U T B M P Space Shift+Space Delete ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+Home Shift+End Control+c Meta+c Control+Shift+c Meta+Shift+c Control+ArrowUp Control+ArrowDown Control+Home Control+End Meta+ArrowUp Meta+ArrowDown Meta+Home Meta+End 0 1 2 3 4 , . [ ] / @ # F O V Control+z Meta+z Control+y Control+Shift+z Meta+Shift+z"
           aria-activedescendant={
-            activeTask && !editingActiveTask ? `task-option-${activeTask.id}` : undefined
+            activeHeader
+              ? headerElementId(activeHeader)
+              : activeTask && !editingActiveTask
+                ? `task-option-${activeTask.id}`
+                : undefined
           }
           tabIndex={0}
           // While the keyboard bar covers the list's foot, the last row can still scroll above it.
@@ -2127,7 +2183,8 @@ export function TaskList({
               departing
             />
           ) : null}
-          {rootRowRuns(visibleRows).map((run) => (
+          {rootRowRuns(visibleRows).map((run) => [
+            headers.has(run[0].index) ? renderHeader(headers.get(run[0].index)!) : null,
             // A lone root stays a plain row to assistive tech; a family is a labeled group.
             // Off-screen families skip layout and paint, so paging in more rows stays smooth.
             // Not while the list turns: edge-on, every family counts as off-screen and goes blank.
@@ -2202,8 +2259,8 @@ export function TaskList({
                   />
                 ),
               )}
-            </TaskItemGroup>
-          ))}
+            </TaskItemGroup>,
+          ])}
           {isDefaultActiveEmpty ? (
             <TaskItem data-empty-state="active" size="sm" state="empty">
               <div className="min-w-0 flex-1">

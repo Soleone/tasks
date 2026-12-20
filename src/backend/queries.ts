@@ -14,6 +14,8 @@ export type TaskProjection = Omit<CanonicalTask, "queue" | "milestone"> & {
   queue: string | null;
   /** The milestone's number in its category, 1 first, or null outside one with work left. */
   milestone: number | null;
+  /** The stored rank behind that number, which never changes, so a milestone's name can follow it. */
+  milestoneRank: number | null;
   version: number;
   blockedByIds: string[];
 };
@@ -58,21 +60,32 @@ function openMilestones(tasks: CanonicalTask[]): Map<string | null, number[]> {
 export function projectTasks(tasks: CanonicalTask[], authority: QueryAuthority): TaskProjection[] {
   const byId = new Map(tasks.map((task) => [task.id, task]));
   const milestones = openMilestones(tasks);
-  return tasks.map(({ milestone, ...task }) => ({
-    ...task,
-    text: typedText(task),
-    attachments: task.attachments ?? [],
-    due: task.due ?? null,
-    effort: task.effort ?? DEFAULT_EFFORT,
-    meta: task.meta ?? {},
-    queue: task.queue ?? null,
-    milestone:
+  return tasks.map(({ milestone, ...task }) => {
+    const number =
       milestone === undefined
         ? null
-        : (milestones.get(task.category)?.indexOf(milestone) ?? -1) + 1 || null,
-    version: authority.versions.get(task.id)!,
-    blockedByIds: task.dependencyIds.filter((id) => byId.get(id)!.status !== "canceled"),
-  }));
+        : (milestones.get(task.category)?.indexOf(milestone) ?? -1) + 1 || null;
+    return {
+      ...task,
+      text: typedText(task),
+      attachments: task.attachments ?? [],
+      due: task.due ?? null,
+      effort: task.effort ?? DEFAULT_EFFORT,
+      meta: task.meta ?? {},
+      queue: task.queue ?? null,
+      milestone: number,
+      milestoneRank: number === null ? null : milestone!,
+      version: authority.versions.get(task.id)!,
+      blockedByIds: task.dependencyIds.filter((id) => byId.get(id)!.status !== "canceled"),
+    };
+  });
+}
+
+/** Categories by slug, uncategorized last, then milestones in order. */
+function compareMilestones(left: TaskProjection, right: TaskProjection): number {
+  const a = left.category ?? "~";
+  const b = right.category ?? "~";
+  return a < b ? -1 : a > b ? 1 : left.milestone! - right.milestone!;
 }
 
 function manualPreorder(tasks: TaskProjection[]): TaskProjection[] {
@@ -241,8 +254,8 @@ function listTasks(
       return left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
     });
   }
-  // Grouped by milestone, each in the order above; the sort is stable.
-  if (args.milestones === true) matching.sort((left, right) => left.milestone! - right.milestone!);
+  // Grouped by category, then milestone, each group in the order above; the sort is stable.
+  if (args.milestones === true) matching.sort(compareMilestones);
   const page = matching.slice(offset, offset + limit);
   const pageIds = new Set(page.map((task) => task.id));
   const contextIds = new Set<string>();

@@ -20,13 +20,15 @@ function invalidTaskResult(): never {
 
 export function parseTaskProjection(value: unknown): TaskProjection {
   if (!isRecord(value)) invalidTaskResult();
-  const { version, blockedByIds, queue, milestone, ...fields } = value;
+  const { version, blockedByIds, queue, milestone, milestoneRank, ...fields } = value;
   if (
     typeof fields.id !== "string" ||
     typeof version !== "number" ||
     !Number.isSafeInteger(version) ||
     version < 1 ||
-    !Array.isArray(blockedByIds)
+    !Array.isArray(blockedByIds) ||
+    (milestoneRank != null &&
+      !(Number.isSafeInteger(milestoneRank) && (milestoneRank as number) > 0))
   )
     invalidTaskResult();
   const task = validateTask(
@@ -54,6 +56,8 @@ export function parseTaskProjection(value: unknown): TaskProjection {
     meta: task.meta ?? {},
     queue: task.queue ?? null,
     milestone: task.milestone ?? null,
+    // Optional like the fields above, so results from before it still read.
+    milestoneRank: (milestoneRank as number | undefined) ?? null,
     version,
     blockedByIds,
   };

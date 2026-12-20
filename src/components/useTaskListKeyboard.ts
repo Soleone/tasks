@@ -94,6 +94,8 @@ type HomeShortcutActions = {
   clearSelection: () => boolean;
   handleHorizontalNavigation: (key: "ArrowLeft" | "ArrowRight") => void;
   editTask: (task: TaskView) => void;
+  /** Starts renaming the active header, when a header is the active stop. */
+  renameActiveHeader: () => void;
   copyTask: (task: TaskView) => Promise<void>;
   copyImage: (task: TaskView) => void;
   openTaskMenu: (task: TaskView) => void;
@@ -363,7 +365,7 @@ function runFixedKey(event: KeyboardEvent, actions: HomeShortcutActions): void {
     if (task) {
       practice("home.open-editor");
       actions.editTask(task);
-    }
+    } else actions.renameActiveHeader();
   }
 }
 

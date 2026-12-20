@@ -465,6 +465,7 @@ export function useWorkspaceActions({
       effort: DEFAULT_EFFORT,
       queue: null,
       milestone: null,
+      milestoneRank: null,
       parentId: draft.parentId ?? null,
       dependencyIds: [],
       attachments: draft.attachments,

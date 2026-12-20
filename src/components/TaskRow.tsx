@@ -22,6 +22,8 @@ import { MarkdownText } from "@/components/soleone/markdown-textarea";
 import { canOpenLinks, openLink } from "@/platform/links";
 import { showTaskToast } from "./TaskToaster";
 import { startAfterPaint } from "./startAfterPaint";
+import { savedMilestoneName } from "./milestoneGroups";
+import { useSharedSettings } from "@/platform/sharedSettings";
 
 export type TaskRowVariant = "full" | "compact";
 
@@ -122,23 +124,27 @@ function DescriptionMark(): ReactElement {
  * reads as a queue number. Milestone 1, being worked on, reads a little stronger. Inline rather
  * than flex, so after the title the number sits on the tags' baseline.
  */
-function MilestoneMark({
+export function MilestoneMark({
   number,
+  name,
   className,
   ...data
 }: {
   number: number;
+  /** The name it was given, if any. */
+  name?: string;
   className: string;
   "data-task-milestone"?: number;
 }): ReactElement {
+  const label = name ? `${name}, milestone ${number}` : `Milestone ${number}`;
   return (
     <Hinted
-      hint={`Milestone ${number}`}
+      hint={label}
       render={
         <span
           role="img"
           {...data}
-          aria-label={`Milestone ${number}`}
+          aria-label={label}
           className={cn(
             "text-xs whitespace-nowrap tabular-nums",
             number === 1 ? "font-medium text-foreground/80" : "text-muted-foreground",
@@ -159,9 +165,11 @@ function MilestoneMark({
  */
 function TaskRowMilestone({
   number,
+  name,
   column,
 }: {
   number: number | null;
+  name: string | undefined;
   column: boolean;
 }): ReactElement {
   return (
@@ -172,7 +180,7 @@ function TaskRowMilestone({
       )}
     >
       {number !== null ? (
-        <MilestoneMark number={number} data-task-milestone={number} className="" />
+        <MilestoneMark number={number} name={name} data-task-milestone={number} className="" />
       ) : null}
     </div>
   );
@@ -443,6 +451,11 @@ export function TaskRow({
 }): ReactElement {
   const blocker = variant === "full" ? taskBlocker(task, blockedByLabels) : null;
   const category = task.category?.slug !== hiddenCategorySlug ? (task.category ?? null) : null;
+  const milestoneName = savedMilestoneName(
+    useSharedSettings().milestones,
+    task.category?.slug ?? "",
+    task.milestoneRank,
+  );
   return (
     <div
       className={cn(
@@ -469,10 +482,10 @@ export function TaskRow({
             {variant === "full" && !showDetails && task.attachments.length > 0 ? (
               <ImageMark />
             ) : null}
-            {variant === "full" && task.milestone !== null ? (
+            {variant === "full" && milestoneColumn && task.milestone !== null ? (
               <>
                 {" "}
-                <MilestoneMark number={task.milestone} className="sm:hidden" />
+                <MilestoneMark number={task.milestone} name={milestoneName} className="sm:hidden" />
               </>
             ) : null}
             {variant === "full"
@@ -533,7 +546,7 @@ export function TaskRow({
         <TaskRowCategory category={category} onSelectCategory={onSelectCategory} />
       ) : null}
       {variant === "full" ? (
-        <TaskRowMilestone number={task.milestone} column={milestoneColumn} />
+        <TaskRowMilestone number={task.milestone} name={milestoneName} column={milestoneColumn} />
       ) : null}
       {variant === "full" ? (
         <TaskRowQueue position={queuePosition} column={queueColumn} arrival={queueArrival} />

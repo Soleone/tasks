@@ -15,6 +15,8 @@ export type ActiveTaskRequest = {
 type TaskListSelectionView = {
   tasks: TaskView[];
   visibleRows: VisibleTaskRow[];
+  /** Headers between the rows, by the index of the row each opens: stops the arrows reach too. */
+  headers: ReadonlyMap<number, string>;
   filterIdentity: string;
   newTaskId?: string | null;
   activeTaskRequest: ActiveTaskRequest;
@@ -22,6 +24,11 @@ type TaskListSelectionView = {
   onAnnounce: (message: string) => void;
   onEdit: (task: TaskView) => void;
 };
+
+/** The element id of a header stop, for scrolling and `aria-activedescendant`. */
+export function headerElementId(key: string): string {
+  return `list-header-${key}`;
+}
 
 /** The selection when no Shift or Ctrl/⌘ gesture widened it: the active task alone. */
 function activeOnly(row: VisibleTaskRow | undefined): ReadonlySet<string> {
@@ -31,6 +38,7 @@ function activeOnly(row: VisibleTaskRow | undefined): ReadonlySet<string> {
 export function useTaskListSelection({
   tasks,
   visibleRows,
+  headers,
   filterIdentity,
   newTaskId,
   activeTaskRequest,
@@ -49,6 +57,9 @@ export function useTaskListSelection({
   // include the active task. Without one, the active task is the selection, so
   // every move of the active row moves the selection with it.
   const [range, setRange] = useState<ReadonlySet<string> | null>(null);
+  // A header can be the active stop instead of a task; the active row then stays the task under it.
+  const [activeHeader, setActiveHeader] = useState<string | null>(null);
+  const activeHeaderRef = useRef<string | null>(null);
   const rangeRef = useRef<ReadonlySet<string> | null>(null);
   const visibleRowsRef = useRef<VisibleTaskRow[]>([]);
   const selectedIdsRef = useRef<ReadonlySet<string>>(new Set());
@@ -72,6 +83,7 @@ export function useTaskListSelection({
 
   /** A row chosen by a key, click or request; a pending identity-preserving refresh keeps it. */
   function chooseActiveRow(nextIndex: number): void {
+    chooseHeader(null);
     setActiveRow(nextIndex);
     if (restoreActiveIdRef.current !== null) restoreActiveIdRef.current = activeTaskIdRef.current;
   }
@@ -81,6 +93,11 @@ export function useTaskListSelection({
     rangeRef.current = next;
     setRange(next);
     selectedIdsRef.current = next ?? activeOnly(visibleRowsRef.current[activeTaskIndexRef.current]);
+  }
+
+  function chooseHeader(key: string | null): void {
+    activeHeaderRef.current = key;
+    setActiveHeader(key);
   }
 
   /** Makes one row active and the only selection. */
@@ -102,23 +119,27 @@ export function useTaskListSelection({
     : 0;
   const identityActiveIndex =
     active.id === null ? -1 : visibleRows.findIndex((row) => row.task.id === active.id);
-  const activeIndex = identityActiveIndex >= 0 ? identityActiveIndex : clampedActiveIndex;
+  const rowIndex = identityActiveIndex >= 0 ? identityActiveIndex : clampedActiveIndex;
+  const headerShown = activeHeader !== null && [...headers.values()].includes(activeHeader);
+  const activeIndex = headerShown ? -1 : rowIndex;
   const activeRow = visibleRows[activeIndex];
   const activeTask = activeRow?.task;
-  const activeTaskId = activeTask?.id ?? null;
-  const selectedIds = range ?? activeOnly(activeRow);
+  const selectedIds = headerShown ? new Set<string>() : (range ?? activeOnly(activeRow));
 
   // Event handlers read these between renders.
   useLayoutEffect(() => {
     visibleRowsRef.current = visibleRows;
     selectedIdsRef.current = selectedIds;
-    activeTaskIndexRef.current = activeIndex;
-    activeTaskIdRef.current = activeTaskId;
+    activeTaskIndexRef.current = rowIndex;
+    activeTaskIdRef.current = visibleRows[rowIndex]?.task.id ?? null;
     activeTaskRef.current = activeTask;
   });
 
   useEffect(() => {
-    if (activeIndex !== activeTaskIndex || activeTaskId !== active.id) setActiveRow(activeIndex);
+    // A header that left the list hands the active stop back to the row under it.
+    if (activeHeader !== null && !headerShown) chooseHeader(null);
+    const rowId = visibleRows[rowIndex]?.task.id ?? null;
+    if (rowIndex !== activeTaskIndex || rowId !== active.id) setActiveRow(rowIndex);
 
     const restoredActiveId = restoreActiveIdRef.current;
     if (restoredActiveId !== null) {
@@ -168,8 +189,9 @@ export function useTaskListSelection({
       selectionAnchorRef.current = activeTaskIdRef.current;
   }, [
     active.id,
-    activeIndex,
-    activeTaskId,
+    activeHeader,
+    headerShown,
+    rowIndex,
     activeTaskIndex,
     filterIdentity,
     newTaskId,
@@ -282,15 +304,50 @@ export function useTaskListSelection({
     onAnnounce(`${next.size} task${next.size === 1 ? "" : "s"} selected`);
   }
 
-  function scheduleActiveScroll(taskId: string): void {
-    activeScrollTargetRef.current = taskId;
+  function scheduleScroll(elementId: string): void {
+    activeScrollTargetRef.current = elementId;
     if (activeScrollFrameRef.current !== null) return;
     activeScrollFrameRef.current = requestAnimationFrame(() => {
       activeScrollFrameRef.current = null;
       const targetId = activeScrollTargetRef.current;
       if (targetId !== null)
-        document.getElementById(`task-option-${targetId}`)?.scrollIntoView({ block: "nearest" });
+        document.getElementById(targetId)?.scrollIntoView({ block: "nearest" });
     });
+  }
+
+  function scheduleActiveScroll(taskId: string): void {
+    scheduleScroll(`task-option-${taskId}`);
+  }
+
+  /** Makes a header the active stop, keeping the row under it as the place to come back to. */
+  function activateHeader(key: string): void {
+    const index = [...headers].find(([, header]) => header === key)?.[0];
+    if (index === undefined) return;
+    activate(index);
+    chooseHeader(key);
+    scheduleScroll(headerElementId(key));
+  }
+
+  /** Steps through rows and headers alike, wrapping at either end. */
+  function stepStop(step: 1 | -1): void {
+    const stops: Array<{ header: string } | { row: number }> = [];
+    visibleRows.forEach((_, index) => {
+      const header = headers.get(index);
+      if (header !== undefined) stops.push({ header });
+      stops.push({ row: index });
+    });
+    const current = activeHeaderRef.current;
+    const at = stops.findIndex((stop) =>
+      current !== null
+        ? "header" in stop && stop.header === current
+        : "row" in stop && stop.row === activeTaskIndexRef.current,
+    );
+    const target = stops[(at + step + stops.length) % stops.length];
+    if ("header" in target) activateHeader(target.header);
+    else {
+      activate(target.row);
+      scheduleActiveScroll(visibleRows[target.row].task.id);
+    }
   }
 
   function moveActive(next: number | "next" | "previous", extend = false): void {
@@ -301,6 +358,11 @@ export function useTaskListSelection({
       if (firstIndex < 0) return;
       activate(firstIndex);
       scheduleActiveScroll(visibleRows[firstIndex].task.id);
+      return;
+    }
+    if (activeHeaderRef.current !== null && extend) return;
+    if (headers.size > 0 && typeof next !== "number" && !extend) {
+      stepStop(next === "next" ? 1 : -1);
       return;
     }
     const requestedIndex =
@@ -384,6 +446,8 @@ export function useTaskListSelection({
 
   return {
     activeIndex,
+    activeHeader: headerShown ? activeHeader : null,
+    activateHeader,
     activeRow,
     activeTask,
     selectedIds,

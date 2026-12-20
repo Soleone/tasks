@@ -193,7 +193,7 @@ describe("milestones", () => {
     await user.keyboard("{ArrowUp}mm");
     await waitFor(() => expect(milestoneMarkers()).toEqual(["Milestone 2", "Milestone 1"]));
     await user.keyboard("fm");
-    await expectRows(["A", "B"]);
+    await expectRows(["# Milestone 1", "A", "# Milestone 2", "B"]);
     expect(countLine()).toContain("2 in milestones");
     await user.keyboard("fm");
     await expectRows(["Not in one", "B", "A"]);
@@ -201,6 +201,49 @@ describe("milestones", () => {
     await waitFor(() => expect(milestoneMarkers()).toEqual(["Milestone 1"]));
     await user.keyboard("{Shift>}m{/Shift}");
     await waitFor(() => expect(milestoneMarkers()).toEqual([]));
+  });
+});
+
+describe("milestone headers", () => {
+  test("milestone.header, milestone.name: the arrows reach a milestone's header, Enter names it, and the name follows it up", async () => {
+    const first = await workspace.create("A");
+    await workspace.create("B");
+    const { user } = await workspace.render();
+    await expectRows(["B", "A"]);
+    await user.keyboard("{ArrowDown}m{ArrowUp}mm");
+    await waitFor(() => expect(milestoneMarkers()).toEqual(["Milestone 2", "Milestone 1"]));
+    await user.keyboard("fm");
+    await expectRows(["# Milestone 1", "A", "# Milestone 2", "B"]);
+    await user.keyboard("{Home}{ArrowDown}");
+    await expectActive("# Milestone 2");
+    await user.keyboard("{Enter}");
+    await user.type(await screen.findByRole("textbox", { name: "Milestone name" }), "Beta{Enter}");
+    await expectRows(["# Milestone 1", "A", "# Beta", "B"]);
+    await expectActive("# Beta");
+    // Task keys pass over a header.
+    await user.keyboard(" ");
+    await user.keyboard("fm");
+    await waitFor(() => expect(milestoneMarkers()).toEqual(["Beta, milestone 2", "Milestone 1"]));
+    await workspace.change("task.complete", first.id);
+    await waitFor(() => expect(milestoneMarkers()).toEqual(["Beta, milestone 1"]));
+  });
+
+  test("milestone.header: without a category filter each header names its category", async () => {
+    await workspace.create("Post", { category: "launch" });
+    await workspace.create("Fix", { category: "app" });
+    await workspace.create("Draft", { category: "launch" });
+    const { user } = await workspace.render();
+    await expectRows(["Draft", "Fix", "Post"]);
+    await user.keyboard("m{ArrowDown}m{ArrowDown}m");
+    await waitFor(() => expect(milestoneMarkers()).toHaveLength(3));
+    await user.keyboard("fm");
+    await expectRows(["# Milestone 1", "Fix", "# Milestone 1", "Draft", "Post"]);
+    expect(
+      screen
+        .getAllByRole("option")
+        .filter((option) => option.hasAttribute("data-milestone-header"))
+        .map((option) => option.getAttribute("aria-label")),
+    ).toEqual(["Milestone 1, app, milestone 1", "Milestone 1, launch, milestone 1"]);
   });
 });
 

@@ -159,6 +159,7 @@ test("envelope correlation, strict types, unsupported names and previews cannot 
       "meta",
       "queue",
       "milestone",
+      "milestoneRank",
       "version",
       "blockedByIds",
     ].sort(),
