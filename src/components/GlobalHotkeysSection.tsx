@@ -75,7 +75,7 @@ export function GlobalHotkeysSection(): ReactElement {
   }
 
   function recordKey(role: Role, event: KeyboardEvent): void {
-    if (recording !== role || event.key === "Tab") return;
+    if (recording !== role) return;
     event.preventDefault();
     event.stopPropagation();
     if (event.key === "Escape") return stopRecording();

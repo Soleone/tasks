@@ -32,7 +32,7 @@ const FIXED: { label: string; keys: string[] }[] = [
   { label: "Edit active task", keys: ["Enter"] },
   { label: "Set priority", keys: ["0–4"] },
   { label: "Close or go back", keys: ["Esc"] },
-  { label: "Next field", keys: ["Tab"] },
+  { label: "Move backward in dialogs", keys: ["Shift", "Tab"] },
 ];
 
 /** A key that was pressed but is taken: by another action, or by one of the fixed keys. */
@@ -81,7 +81,7 @@ export function KeysSection(): ReactElement {
   }
 
   function recordKey(id: BindingId, event: KeyboardEvent): void {
-    if (recording !== id || event.key === "Tab") return;
+    if (recording !== id) return;
     event.preventDefault();
     event.stopPropagation();
     if (event.key === "Escape") return setRecording(null);

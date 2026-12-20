@@ -390,15 +390,15 @@ export function useTaskListKeyboard(
   const onWindowKeyDown = useEffectEvent((event: KeyboardEvent): void => {
     // The goal report takes the list's place and its keys.
     if (section.current?.hidden) return;
-    if (event.key === "Tab") {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
       if (
         toolbarModeRef.current !== null ||
         event.target === list.current ||
         event.target === section.current
       )
         event.preventDefault();
-      return;
+      // Plain Tab goes on to the bindings below, so it can be given an action (`keys.rebind`).
+      if (event.shiftKey) return;
     }
     if (isDialogOpen() || composerOpenRef.current) return;
     if (isHomeTypingTarget(event.target)) return;

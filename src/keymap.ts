@@ -78,7 +78,8 @@ const BINDING_IDS: ReadonlySet<string> = new Set(BINDINGS.map((binding) => bindi
 
 /**
  * Keys that always keep their meaning, so they can't be picked (`keys.fixed`): moving around,
- * the editor, priorities by number, the Menu key and Ctrl+Y for redo.
+ * the editor, priorities by number, the Menu key, Ctrl+Y for redo and Shift+Tab back to the
+ * list. Plain Tab only moves focus inside editors and dialogs, where shortcuts never act.
  */
 const FIXED_WITH_ANY_MODIFIER = new Set([
   "↑",
@@ -87,13 +88,12 @@ const FIXED_WITH_ANY_MODIFIER = new Set([
   "→",
   "Home",
   "End",
-  "Tab",
   "Esc",
   "Enter",
   "Backspace",
   "ContextMenu",
 ]);
-const FIXED_COMBOS = new Set(["0", "1", "2", "3", "4", "Mod+Y"]);
+const FIXED_COMBOS = new Set(["0", "1", "2", "3", "4", "Mod+Y", "Shift+Tab"]);
 
 const listeners = new Set<() => void>();
 

@@ -77,6 +77,23 @@ test("keys.conflict: a key another action has names it, and Swap trades the two"
   expect(panel.getByRole("button", { name: "Done today" }).textContent).toBe("D");
 });
 
+test("keys.rebind: Tab can take an action and still moves between the editor's fields", async () => {
+  const { user, panel } = await openKeys();
+  const newTask = panel.getByRole("button", { name: "New task" });
+  await user.click(newTask);
+  await user.keyboard("{Tab}");
+  expect(newTask.textContent).toBe("Tab");
+
+  await user.keyboard("{Escape}");
+  await expectListFocused();
+  await user.keyboard("{Tab}");
+  await focusedTitleField();
+  await user.keyboard("Write it{Tab}");
+  await waitFor(() =>
+    expect(document.activeElement?.getAttribute("placeholder")).toBe("Write in Markdown…"),
+  );
+});
+
 test("keys.fixed: moving around and the editor's keys can't be picked", async () => {
   const { user, panel } = await openKeys();
   const search = panel.getByRole("button", { name: "Search tasks" });

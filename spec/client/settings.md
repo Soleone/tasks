@@ -36,7 +36,7 @@ Every shortcut on the list and in the app can take another key. The tab shows th
 | --- | --- | --- |
 | `keys.rebind` | Clicking an action's key, then pressing a key | The pressed key, with any Ctrl/⌘, Alt or Shift, does that action at once, and the old key does nothing. Backspace turns the action's key off, Escape keeps it without closing Settings. A changed key shows a dot and a reset button that brings back its default |
 | `keys.conflict` | Pressing a key another action already has | A note under the row names that action and keeps the old key. Swap gives the pressed key to this action and this action's old key to the other one; Cancel leaves both |
-| `keys.fixed` | Pressing `↑` `↓` `←` `→`, `Home`, `End`, `Enter`, `Esc`, `Tab`, `Backspace`, the Menu key, `0`–`4` or `Ctrl+Y` | Says the key always keeps its own meaning and keeps the old one. These are listed under Always the same. The second key of a [filter or sort mode](toolbar.md) stays the same too; only the mode's own key changes |
+| `keys.fixed` | Pressing `↑` `↓` `←` `→`, `Home`, `End`, `Enter`, `Esc`, `Shift+Tab`, `Backspace`, the Menu key, `0`–`4` or `Ctrl+Y` | Says the key always keeps its own meaning and keeps the old one. These are listed under Always the same. The second key of a [filter or sort mode](toolbar.md) stays the same too; only the mode's own key changes |
 | `keys.everywhere` | A changed key | The `Ctrl/⌘+K` palette, the filter and sort guides, tooltips, the Learn panel and quest steps name the key as it is now. An action whose key is off shows none. Plain keys (no Ctrl/⌘ or Alt) never act while typing in a field |
 
 ### From any app
