@@ -5,14 +5,10 @@
     "requireBranch": "main",
     "commitMessage": "chore(release): v${version}",
     "tagName": "v${version}",
-    "tagAnnotation": "Tasks ${version}"
+    "tagAnnotation": "${name} ${version}"
   },
-  "npm": {
-    "publish": false
-  },
-  "github": {
-    "release": false
-  },
+  "npm": { "publish": false, "versionArgs": ["--force"] },
+  "github": { "release": false },
   "plugins": {
     "@release-it/conventional-changelog": {
       "preset": { "name": "conventionalcommits" },

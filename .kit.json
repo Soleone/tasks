@@ -2,5 +2,5 @@
   "template": "web",
   "revision": "r6",
   "created": "2026-10-16",
-  "allowDrift": []
+  "allowDrift": [".github/workflows/release.yml", "scripts/release-assets.mjs"]
 }
