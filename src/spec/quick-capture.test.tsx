@@ -98,3 +98,14 @@ test("platform.capture: blur hides an empty overlay and Escape hides an unfinish
   expect(title.value).toBe("Investigate @");
   expect(native.drafts).toEqual([]);
 });
+
+test("platform.capture: header is a Tauri drag region while close stays clickable", async () => {
+  render(<QuickCapture />, { wrapper: TooltipProvider });
+  const heading = await screen.findByRole("heading", { name: "Quick capture" });
+  expect(heading.closest("header")?.getAttribute("data-tauri-drag-region")).toBe("deep");
+  expect(
+    screen
+      .getByRole("button", { name: "Close quick capture" })
+      .hasAttribute("data-tauri-drag-region"),
+  ).toBe(false);
+});

@@ -89,8 +89,11 @@ export default function QuickCapture() {
 
   return (
     <div className="h-dvh overflow-y-auto bg-card">
-      <main ref={content} className="space-y-3 border border-border p-4">
-        <header className="flex items-center justify-between gap-2">
+      <main ref={content} data-tauri-drag-region className="space-y-3 border border-border p-4">
+        <header
+          data-tauri-drag-region="deep"
+          className="flex cursor-grab select-none items-center justify-between gap-2 active:cursor-grabbing"
+        >
           <h1 className="text-sm font-semibold">Quick capture</h1>
           <button
             type="button"
