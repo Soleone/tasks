@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.0](https://github.com/Soleone/tasks/compare/v0.9.0...v0.10.0) (2026-12-28)
+
+### Features
+
+* capture tasks from a floating desktop overlay ([1cde573](https://github.com/Soleone/tasks/commit/1cde5730848ab23451f5645985b56bfb667f5690))
+* **pickers:** show rename progress and let the picker close while saving ([0eb8023](https://github.com/Soleone/tasks/commit/0eb80233cad5e938210dbeee61c9bf572d78b388))
+* put tasks in milestones from the task menu, the palette and on phones ([ec85f88](https://github.com/Soleone/tasks/commit/ec85f888fd67e9c38c900eee0ce2c1b510e7a548))
+
+### Performance Improvements
+
+* **rename:** avoid rescanning the whole folder for each renamed task ([3d85f8b](https://github.com/Soleone/tasks/commit/3d85f8be0f1c964f7cd3252eced81f03e8c8deb6))
+
 ## [0.9.0](https://github.com/Soleone/tasks/compare/v0.8.8...v0.9.0) (2026-12-20)
 
 ### Features
