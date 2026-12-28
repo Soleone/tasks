@@ -1,8 +1,5 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import favicon16Url from "../assets/branding/favicon-gilt-16.png";
-import favicon32Url from "../assets/branding/favicon-gilt-32.png";
-import favicon48Url from "../assets/branding/favicon-gilt-48.png";
 import { APP_NAME } from "./backend/branding";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { TooltipProvider } from "@/components/soleone/tooltip/tooltip";
@@ -16,21 +13,6 @@ import "./styles.css";
 const quickCapture =
   isDesktopApp() && new URLSearchParams(location.search).get("window") === "quick-capture";
 document.title = quickCapture ? "Tasks Quick Capture" : APP_NAME;
-
-const favicons = [
-  [16, favicon16Url],
-  [32, favicon32Url],
-  [48, favicon48Url],
-] as const;
-
-for (const [size, href] of favicons) {
-  const link = document.createElement("link");
-  link.rel = "icon";
-  link.type = "image/png";
-  link.sizes = `${size}x${size}`;
-  link.href = href;
-  document.head.append(link);
-}
 
 applyStoredFontSizeIncrease();
 revealScrollbarsWhileScrolling();
