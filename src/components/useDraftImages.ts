@@ -1,8 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState, type ClipboardEvent } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from "@/backend/taskModel";
 import { practice } from "@/learning/progress";
 import { writeAttachment } from "@/platform/backendClient";
 import { pickImage } from "@/platform/mobileImages";
+import { isDesktopApp, platformName } from "@/platform/runtime";
 
 function refusal(file: File, count: number): string | null {
   if (!(ATTACHMENT_TYPES as readonly string[]).includes(file.type))
@@ -29,6 +31,7 @@ export function useDraftImages(initial: readonly string[], shared?: File) {
   const [attachments, setAttachments] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  const [writing, setWriting] = useState(false);
   const latest = useRef(initial);
   const writes = useRef(Promise.resolve());
   const queued = useRef(0);
@@ -38,18 +41,19 @@ export function useDraftImages(initial: readonly string[], shared?: File) {
     setAttachments(next);
   }
 
-  function add(file: File, fromClipboard: boolean): void {
-    const refused = refusal(file, latest.current.length + queued.current);
-    if (refused) {
-      setError(refused);
-      return;
-    }
+  function add(source: File | Promise<File | null>, fromClipboard: boolean): void {
     queued.current += 1;
-    writes.current = writes.current
-      .then(() => readDataUrl(file))
-      .then(writeAttachment)
+    setWriting(true);
+    writes.current = Promise.all([writes.current, source])
+      .then(async ([, file]) => {
+        if (!file) return null;
+        const refused = refusal(file, latest.current.length);
+        if (refused) throw new Error(refused);
+        return writeAttachment(await readDataUrl(file));
+      })
       .then(
         (name) => {
+          if (!name) return;
           if (fromClipboard) practice("attach.paste");
           change([...latest.current, name]);
         },
@@ -57,6 +61,7 @@ export function useDraftImages(initial: readonly string[], shared?: File) {
       )
       .finally(() => {
         queued.current -= 1;
+        if (queued.current === 0) setWriting(false);
       });
   }
 
@@ -73,7 +78,19 @@ export function useDraftImages(initial: readonly string[], shared?: File) {
   function paste(event: ClipboardEvent<HTMLElement>): void {
     const { clipboardData } = event;
     const files = Array.from(clipboardData.files).filter((file) => file.type.startsWith("image/"));
-    if (files.length === 0 || clipboardData.getData("text/plain")) return;
+    if (clipboardData.getData("text/plain")) return;
+    if (files.length === 0) {
+      if (clipboardData.types.length === 0 && isDesktopApp() && platformName() === "Linux") {
+        setError(null);
+        add(
+          invoke<ArrayBuffer>("clipboard_image").then((bytes) =>
+            bytes.byteLength ? new File([bytes], "clipboard.png", { type: "image/png" }) : null,
+          ),
+          true,
+        );
+      }
+      return;
+    }
     event.preventDefault();
     setError(null);
     for (const file of files) add(file, true);
@@ -102,5 +119,5 @@ export function useDraftImages(initial: readonly string[], shared?: File) {
     return latest.current;
   }
 
-  return { attachments, error, paste, pick, picking, remove, settled };
+  return { attachments, error, paste, pick, picking, remove, settled, writing };
 }

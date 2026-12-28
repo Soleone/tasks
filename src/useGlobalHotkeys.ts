@@ -1,16 +1,14 @@
-import { useEffect, useEffectEvent } from "react";
+import { useEffect } from "react";
 import { toast } from "@/components/ui/toast";
 import {
   hyprlandLauncher,
-  onNewTaskHotkey,
   readGlobalHotkeys,
   registerGlobalHotkeys,
 } from "@/platform/globalHotkeys";
 import { isDesktopApp } from "@/platform/runtime";
 
-/** Registers the saved global hotkeys on the desktop; the New task one calls `onNewTask`. */
-export function useGlobalHotkeys(onNewTask: () => void): void {
-  const newTask = useEffectEvent(onNewTask);
+/** Registers the saved global hotkeys on the desktop. */
+export function useGlobalHotkeys(): void {
   useEffect(() => {
     if (!isDesktopApp()) return;
     void hyprlandLauncher()
@@ -21,7 +19,5 @@ export function useGlobalHotkeys(onNewTask: () => void): void {
           timeout: 0,
         }),
       );
-    const listening = onNewTaskHotkey(() => newTask());
-    return () => void listening.then((stop) => stop());
   }, []);
 }

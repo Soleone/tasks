@@ -8,7 +8,10 @@ vi.mock("@tauri-apps/api/core", async (original) => ({
   ...(await original<typeof import("@tauri-apps/api/core")>()),
   invoke: async (command: string) => (command === "cli_path" ? native.cli : null),
 }));
-vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => undefined }));
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: async () => () => undefined,
+  emitTo: async () => undefined,
+}));
 vi.mock("@tauri-apps/plugin-updater", () => ({ check: async () => null }));
 vi.mock("@/platform/runtime", async (original) => ({
   ...(await original<typeof import("@/platform/runtime")>()),

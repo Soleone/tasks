@@ -41,13 +41,13 @@ Every shortcut on the list and in the app can take another key. The tab shows th
 
 ### From any app
 
-Desktop only, above the list. Bring Tasks forward and New task work from any app once picked; both are off until then (`platform.global-focus`).
+Desktop only, above the list. Bring Tasks forward and Quick capture work from any app once picked; both are off until then (`platform.global-focus`).
 
 | Rule | When | Then |
 | --- | --- | --- |
 | `settings.hotkey-record` | Clicking a hotkey, then pressing keys | Ctrl, Alt or Super (Win on Windows, ⌘ on macOS) with a letter, digit, F-key or Space becomes the hotkey at once and is remembered. Backspace turns it off; Escape keeps the old one without closing Settings. While a hotkey is being pressed, both are off, so their keys reach the field |
 | `settings.hotkey-refused` | Keys the system or another app holds, or the other hotkey uses | Says why and keeps the old hotkey |
-| `settings.hotkey-hyprland` | Global hotkeys on Hyprland | Nothing is registered, since Hyprland keeps global keys for itself. The tab shows a `bind` line per hotkey that launches Tasks (`--new-task` for New task), with Copy binds, and the lines follow the hotkeys chosen |
+| `settings.hotkey-hyprland` | Global hotkeys on Hyprland | Nothing is registered, since Hyprland keeps global keys for itself. The tab shows a `bind` line per hotkey that launches Tasks (`--new-task` for Quick capture), with Copy binds, and the lines follow the hotkeys chosen |
 
 ## Data
 

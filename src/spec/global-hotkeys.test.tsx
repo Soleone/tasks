@@ -2,13 +2,11 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { readGlobalHotkeys, rememberGlobalHotkeys } from "@/platform/globalHotkeys";
 import { AppWorkspace } from "@/testing/appWorkspace";
-import { focusedTitleField } from "@/testing/taskList";
 
 // The list runs on the browser route; only the hotkeys see a desktop app and its native side.
 const native = vi.hoisted(() => ({
   launcher: null as string | null,
   taken: new Set<string>(),
-  newTask: null as null | (() => void),
 }));
 const invoke = vi.hoisted(() =>
   vi.fn(async (command: string, args?: { focus: string | null; create: string | null }) => {
@@ -22,10 +20,8 @@ vi.mock("@tauri-apps/api/core", async (original) => ({
   invoke,
 }));
 vi.mock("@tauri-apps/api/event", () => ({
-  listen: async (_event: string, handler: () => void) => {
-    native.newTask = handler;
-    return () => undefined;
-  },
+  listen: async () => () => undefined,
+  emitTo: async () => undefined,
 }));
 vi.mock("@tauri-apps/plugin-updater", () => ({ check: async () => null }));
 vi.mock("@/platform/runtime", async (original) => ({
@@ -41,7 +37,6 @@ beforeEach(async () => {
 afterEach(async () => {
   native.launcher = null;
   native.taken.clear();
-  native.newTask = null;
   invoke.mockClear();
   await workspace.stop();
 });
@@ -61,12 +56,10 @@ async function openHotkeys() {
 
 const PICKED = { focus: "Ctrl+Alt+Space", create: "Ctrl+Alt+N" };
 
-test("platform.global-focus: the saved hotkeys register at start and New task opens the editor", async () => {
+test("platform.global-focus: the saved hotkeys register at start", async () => {
   rememberGlobalHotkeys(PICKED);
   await workspace.render();
   await waitFor(() => expect(registered()).toEqual(PICKED));
-  native.newTask!();
-  await focusedTitleField();
 });
 
 test("settings.hotkey-record: both start off; pressed keys become the hotkey and are remembered", async () => {
@@ -75,7 +68,7 @@ test("settings.hotkey-record: both start off; pressed keys become the hotkey and
   const focus = panel.getByRole("button", { name: "Bring Tasks forward" });
   expect(document.activeElement).toBe(focus);
   expect(focus.textContent).toBe("Off");
-  expect(panel.getByRole("button", { name: "New task" }).textContent).toBe("Off");
+  expect(panel.getByRole("button", { name: "Quick capture" }).textContent).toBe("Off");
   await user.keyboard("{Enter}");
   await waitFor(() => expect(registered()).toEqual({ focus: null, create: null }));
   expect(focus.textContent).toBe("Press keys…");
@@ -106,7 +99,7 @@ test("settings.hotkey-refused: keys another app holds, or the other hotkey uses,
   expect(registered()).toEqual(PICKED);
   await user.click(focus);
   await user.keyboard("{Control>}{Alt>}n{/Alt}{/Control}");
-  await panel.findByText("Ctrl+Alt+N already does New task.");
+  await panel.findByText("Ctrl+Alt+N already does Quick capture.");
 });
 
 test("settings.hotkey-hyprland: Hyprland gets bind lines to copy instead of registered hotkeys", async () => {
@@ -120,7 +113,7 @@ test("settings.hotkey-hyprland: Hyprland gets bind lines to copy instead of regi
       'bind = CTRL ALT, N, exec, "/home/me/Apps/Tasks.AppImage" --new-task',
     ].join("\n"),
   );
-  await user.click(panel.getByRole("button", { name: "New task" }));
+  await user.click(panel.getByRole("button", { name: "Quick capture" }));
   await user.keyboard("{Alt>}{Meta>}5{/Meta}{/Alt}");
   await waitFor(() =>
     expect(binds.textContent).toContain(

@@ -132,6 +132,20 @@ fn cli_path() -> Option<String> {
     path.exists().then(|| path.display().to_string())
 }
 
+// WebKitGTK can deliver a paste event without the image data on the system clipboard.
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn clipboard_image() -> Result<tauri::ipc::Response, String> {
+    let clipboard = gtk::Clipboard::get(&gtk::gdk::SELECTION_CLIPBOARD);
+    let bytes = match clipboard.wait_for_image() {
+        Some(image) => image
+            .save_to_bufferv("png", &[])
+            .map_err(|error| error.to_string())?,
+        None => Vec::new(),
+    };
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -150,6 +164,7 @@ pub fn run() {
         // Not decorations or visibility: Linux drops decorations in setup and the window always shows.
         .plugin(
             tauri_plugin_window_state::Builder::default()
+                .with_denylist(&[global_hotkeys::QUICK_CAPTURE_LABEL])
                 .with_state_flags(
                     tauri_plugin_window_state::StateFlags::SIZE
                         | tauri_plugin_window_state::StateFlags::POSITION
@@ -163,8 +178,13 @@ pub fn run() {
             home_reveal,
             cli_path,
             link_open,
+            #[cfg(target_os = "linux")]
+            clipboard_image,
             global_hotkeys::global_hotkeys_set,
-            global_hotkeys::hyprland_launcher
+            global_hotkeys::hyprland_launcher,
+            global_hotkeys::quick_capture_hide,
+            global_hotkeys::quick_capture_resize,
+            global_hotkeys::quick_capture_open_main
         ]);
 
     #[cfg(target_os = "android")]
@@ -201,8 +221,26 @@ pub fn run() {
             home_pointer_write
         ]);
 
+    let context = tauri::generate_context!();
+    #[cfg(desktop)]
+    let mut context = context;
+    #[cfg(desktop)]
+    let quick_capture_launch = std::env::args_os().any(|arg| arg == "--new-task");
+    #[cfg(desktop)]
+    if quick_capture_launch {
+        if let Some(main) = context
+            .config_mut()
+            .app
+            .windows
+            .iter_mut()
+            .find(|window| window.label == "main")
+        {
+            main.visible = false;
+        }
+    }
+
     builder
-        .setup(|app| {
+        .setup(move |app| {
             #[cfg(target_os = "linux")]
             app.get_webview_window("main")
                 .expect("main window should exist")
@@ -210,14 +248,34 @@ pub fn run() {
             #[cfg(target_os = "linux")]
             linux_launcher::register(app.package_info().version.to_string());
 
+            #[cfg(desktop)]
+            {
+                global_hotkeys::setup_quick_capture(app)?;
+                if quick_capture_launch {
+                    global_hotkeys::open_quick_capture(app.handle());
+                }
+                // Closing the main window exits the app even while the hidden overlay exists.
+                let app_handle = app.handle().clone();
+                app.get_webview_window("main")
+                    .expect("main window should exist")
+                    .on_window_event(move |event| {
+                        if let tauri::WindowEvent::Destroyed = event {
+                            app_handle.exit(0);
+                        }
+                    });
+            }
+
             #[cfg(debug_assertions)]
-            app.get_webview_window("main")
-                .expect("main window should exist")
-                .open_devtools();
+            if let Some(window) = app
+                .get_webview_window("main")
+                .filter(|window| window.is_visible().unwrap_or(false))
+            {
+                window.open_devtools();
+            }
 
             let _ = app;
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running Tasks");
 }

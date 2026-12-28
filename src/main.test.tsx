@@ -21,7 +21,10 @@ afterEach(() => {
 
 for (const runtime of ["native", "browser"]) {
   test(`platform.open-workspace: ${runtime} loads its screen before mounting React`, async () => {
-    vi.doMock("./platform/runtime", () => ({ runtimeKind: () => runtime }));
+    vi.doMock("./platform/runtime", () => ({
+      runtimeKind: () => runtime,
+      isDesktopApp: () => runtime === "native",
+    }));
     let finishLoading!: () => void;
     const loaded = new Promise<void>((resolve) => {
       finishLoading = resolve;

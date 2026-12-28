@@ -2,6 +2,7 @@ import { LoggedWhenPill, loggedAt, type LoggedWhen } from "./LoggedWhen";
 import { randomUUID } from "../lib/randomUUID";
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -90,6 +91,10 @@ type TaskComposerProps = {
   /** Keeps the rows' milestone column clear too. */
   milestoneColumn: boolean;
   onSaved: (result: TaskMutationResult) => void;
+  /** When set, Shift+Enter (or Ctrl/⌘+Shift+Enter in description) saves and invokes this instead of `onSaved`. */
+  onSaveAndContinue?: (result: TaskMutationResult) => void;
+  /** Reports whether the composer currently holds any unsaved text, pills or images. */
+  onDraftChange?: (hasDraft: boolean) => void;
   onCreatePending: (draft: TaskCreateDraft) => void;
   onCreateFailed: () => void;
   onCancel: () => void;
@@ -205,6 +210,8 @@ export function TaskComposer({
   queueColumn,
   milestoneColumn,
   onSaved,
+  onSaveAndContinue,
+  onDraftChange,
   onCreatePending,
   onCreateFailed,
   onCancel,
@@ -217,6 +224,7 @@ export function TaskComposer({
   const notesInput = useRef<HTMLTextAreaElement>(null);
   const imageRow = useRef<HTMLDivElement>(null);
   const saving = useRef(false);
+  const keepOpenOnSave = useRef(false);
   const receipt = useRef<{ payload: string; key: string } | null>(null);
   const focusNotesOnOpen = useRef(false);
   const whenPill = useRef<HTMLButtonElement>(null);
@@ -547,7 +555,7 @@ export function TaskComposer({
       if (event.key === "Enter") event.preventDefault();
       return;
     }
-    if (handleSuggestionKeyDown(event)) return;
+    if (!(onSaveAndContinue && event.key === "Enter") && handleSuggestionKeyDown(event)) return;
     const input = event.currentTarget;
     const lifted = lastLift.current;
     if (
@@ -584,18 +592,21 @@ export function TaskComposer({
     }
     if (
       event.key === "Enter" &&
-      !event.shiftKey &&
       !event.ctrlKey &&
       !event.metaKey &&
-      !event.altKey
+      !event.altKey &&
+      (!event.shiftKey || onSaveAndContinue !== undefined)
     ) {
       event.preventDefault();
+      keepOpenOnSave.current = event.shiftKey && onSaveAndContinue !== undefined;
       event.currentTarget.form?.requestSubmit();
     }
   }
 
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    const keepOpen = keepOpenOnSave.current;
+    keepOpenOnSave.current = false;
     if (saving.current || images.picking) return;
     const via = saveVia.current;
     saveVia.current = "keys";
@@ -652,7 +663,8 @@ export function TaskComposer({
         ? await updateTask(task.id, draft, task.version, options)
         : await createTask(draft, { ...options, parentId });
       receipt.current = null;
-      onSaved(result);
+      if (keepOpen && onSaveAndContinue) onSaveAndContinue(result);
+      else onSaved(result);
     } catch (caught) {
       setError(
         caught instanceof EditorError && caught.code === "STALE_TASK_VERSION"
@@ -670,6 +682,21 @@ export function TaskComposer({
       setPending(false);
     }
   }
+
+  const hasDraft =
+    title.trim().length > 0 ||
+    (description?.trim().length ?? 0) > 0 ||
+    classification.category !== null ||
+    classification.tags.length > 0 ||
+    classification.due !== null ||
+    images.attachments.length > 0 ||
+    images.picking ||
+    images.writing ||
+    pending;
+  const reportDraft = useEffectEvent((draft: boolean) => onDraftChange?.(draft));
+  useLayoutEffect(() => {
+    reportDraft(hasDraft);
+  }, [hasDraft]);
 
   const pillProps = {
     classification,
@@ -689,6 +716,7 @@ export function TaskComposer({
         if (event.nativeEvent.isComposing || event.keyCode === 229) return;
         if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
           event.preventDefault();
+          keepOpenOnSave.current = event.shiftKey && onSaveAndContinue !== undefined;
           event.currentTarget.requestSubmit();
         }
       }}
@@ -783,7 +811,10 @@ export function TaskComposer({
             <div
               role="listbox"
               aria-label={`${suggestion.marker === "@" ? "Categories" : "Tags"} autocomplete`}
-              className="absolute top-full z-10 mt-1 max-h-48 w-full overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+              className={cn(
+                "mt-1 max-h-48 w-full overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
+                !onSaveAndContinue && "absolute top-full z-10",
+              )}
             >
               {suggestionItems.map((item, index) => (
                 <button
@@ -941,11 +972,27 @@ export function TaskComposer({
               Description
             </KeyHintButton>
           ) : null}
+          {onSaveAndContinue ? (
+            <KeyHintButton
+              keys={activeField === "description" ? `${modKey} ⇧ ↵` : "⇧ ↵"}
+              aria-label="Add task and keep open"
+              disabled={pending}
+              onClick={() => {
+                keepOpenOnSave.current = true;
+                saveVia.current = "pointer";
+              }}
+              tabIndex={-1}
+              type="submit"
+            >
+              Add another
+            </KeyHintButton>
+          ) : null}
           <KeyHintButton
             keys={activeField === "description" ? `${modKey} ↵` : "↵"}
             aria-label={task ? "Save changes" : "Add task"}
             disabled={pending}
             onClick={() => {
+              keepOpenOnSave.current = false;
               saveVia.current = "pointer";
             }}
             tabIndex={-1}

@@ -166,6 +166,11 @@ export function readSharedSettings(): SharedSettings {
   return current;
 }
 
+/** Applies category colors synced from the main window into the quick-capture overlay. */
+export function applyRemoteSharedColors(colors: Readonly<Record<string, Swatch>>): void {
+  publish({ ...current, colors });
+}
+
 /** Loads the home's shared settings; reading again picks up what another device synced. */
 export async function loadSharedSettings(home: HomeDocuments): Promise<void> {
   documents = home;

@@ -10,6 +10,10 @@ const release = vi.hoisted(() => ({
     install: () => Promise<void>;
   },
 }));
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: async () => () => undefined,
+  emitTo: async () => undefined,
+}));
 vi.mock("@tauri-apps/plugin-updater", () => ({ check: async () => release.update }));
 const relaunch = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("@tauri-apps/plugin-process", () => ({ relaunch }));

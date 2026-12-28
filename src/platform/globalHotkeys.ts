@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { readPreference, writePreference } from "./preferences";
 import { keyName } from "./runtime";
 
@@ -48,11 +47,6 @@ export async function registerGlobalHotkeys(hotkeys: GlobalHotkeys): Promise<voi
 /** On Hyprland the app can't register hotkeys; its binds run this launcher instead. */
 export function hyprlandLauncher(): Promise<string | null> {
   return invoke<string | null>("hyprland_launcher");
-}
-
-/** The New task hotkey, or a Hyprland bind's `--new-task` launch. */
-export function onNewTaskHotkey(handler: () => void): Promise<UnlistenFn> {
-  return listen("new-task", handler);
 }
 
 const MODIFIERS = [

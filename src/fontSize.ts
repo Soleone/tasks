@@ -15,7 +15,7 @@ export function readStoredFontSizeIncrease(): FontSizeIncrease {
   return isFontSizeIncrease(value) ? value : 0;
 }
 
-function applyFontSizeIncrease(increase: FontSizeIncrease): void {
+export function applyFontSizeIncrease(increase: FontSizeIncrease): void {
   const root = document.documentElement;
   if (increase === 0) {
     root.style.removeProperty("font-size");

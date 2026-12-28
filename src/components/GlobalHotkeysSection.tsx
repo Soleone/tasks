@@ -23,8 +23,8 @@ const ROLES: { role: Role; label: string; description: string }[] = [
   { role: "focus", label: "Bring Tasks forward", description: "Show the window from any app." },
   {
     role: "create",
-    label: "New task",
-    description: "Bring Tasks forward with the New task editor open.",
+    label: "Quick capture",
+    description: "Open a floating task editor from any app.",
   },
 ];
 

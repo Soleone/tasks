@@ -10,9 +10,24 @@ import { parseTaskProjection } from "../backend/taskResults";
 import { chooseHomeOnNextStart } from "./desktopWorkspace";
 import { isMobileApp } from "./runtime";
 
+export type QuickCaptureBackendBridge = {
+  createTask: (
+    draft: InlineDraft,
+    options: CommandOptions & { parentId?: string },
+  ) => Promise<TaskMutationResult>;
+  listTags: () => Promise<TagListResult>;
+  readAttachment: (name: string) => Promise<string>;
+  writeAttachment: (dataUrl: string) => Promise<string>;
+};
+
 let mainWorkspace: MainWorkspace | null = null;
+let remoteBridge: QuickCaptureBackendBridge | null = null;
 /** Why the UI's requests are refused while the home closes for a reload or an update. */
 let closingHome: string | null = null;
+
+export function setRemoteBackendBridge(bridge: QuickCaptureBackendBridge | null): void {
+  remoteBridge = bridge;
+}
 
 export function selectMainWorkspace(workspace: MainWorkspace): void {
   if (mainWorkspace && mainWorkspace !== workspace)
@@ -191,6 +206,7 @@ export async function listCategories(): Promise<CategoryListResult> {
 }
 
 export async function listTags(): Promise<TagListResult> {
+  if (remoteBridge) return remoteBridge.listTags();
   return { tags: classificationOptions(await selected().tags()) };
 }
 
@@ -247,6 +263,7 @@ export async function createTask(
   draft: InlineDraft,
   options: CommandOptions & { parentId?: string },
 ): Promise<TaskMutationResult> {
+  if (remoteBridge) return remoteBridge.createTask(draft, options);
   return queued((workspace) =>
     options.parentId
       ? workspace.createChild(options.parentId, draft, writeKey(options))
@@ -274,6 +291,7 @@ function imagesOf(workspace: MainWorkspace): Map<string, Promise<string>> {
 
 /** The image as a data URL. A missing one is read again next time, since it may sync later. */
 export function readAttachment(name: string): Promise<string> {
+  if (remoteBridge) return remoteBridge.readAttachment(name);
   const workspace = selected();
   const cached = imagesOf(workspace);
   let image = cached.get(name);
@@ -289,6 +307,7 @@ export function readAttachment(name: string): Promise<string> {
 
 /** Stores an image given as a data URL and returns its name. */
 export async function writeAttachment(dataUrl: string): Promise<string> {
+  if (remoteBridge) return remoteBridge.writeAttachment(dataUrl);
   const workspace = selected();
   const [header, data] = dataUrl.split(",", 2);
   const type = header.slice("data:".length, header.indexOf(";"));

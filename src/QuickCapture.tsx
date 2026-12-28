@@ -1,0 +1,137 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { TaskComposer } from "@/components/TaskComposer";
+import { TaskToaster } from "@/components/TaskToaster";
+import { toast } from "@/components/ui/toast";
+import { applyFontSizeIncrease } from "./fontSize";
+import { copyImage } from "./platform/imageClipboard";
+import { applyRemoteSharedColors } from "./platform/sharedSettings";
+import {
+  hideQuickCapture,
+  installQuickCaptureBridge,
+  onQuickCaptureOpen,
+  onQuickCaptureState,
+  openMainFromQuickCapture,
+  requestQuickCaptureState,
+  resizeQuickCapture,
+  type QuickCaptureState,
+} from "./platform/quickCaptureBridge";
+
+function reportError(error: unknown): void {
+  toast.add({ title: error instanceof Error ? error.message : String(error) });
+}
+
+export default function QuickCapture() {
+  const [state, setState] = useState<QuickCaptureState>();
+  const [draftKey, setDraftKey] = useState(0);
+  const hasDraft = useRef(false);
+  const content = useRef<HTMLElement>(null);
+
+  function hide() {
+    void hideQuickCapture().catch(reportError);
+  }
+
+  useEffect(() => {
+    const uninstall = installQuickCaptureBridge();
+    const stateListener = onQuickCaptureState(setState);
+    const openListener = onQuickCaptureOpen(() => {
+      void requestQuickCaptureState().catch(reportError);
+      if (!content.current?.contains(document.activeElement)) {
+        content.current?.querySelector("input")?.focus();
+      }
+    });
+    void stateListener.then(requestQuickCaptureState).catch(reportError);
+    const blur = () => {
+      if (!hasDraft.current) hide();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      event.stopPropagation();
+      hide();
+    };
+    window.addEventListener("blur", blur);
+    window.addEventListener("keydown", escape, true);
+    return () => {
+      uninstall();
+      void stateListener.then((stop) => stop());
+      void openListener.then((stop) => stop());
+      window.removeEventListener("blur", blur);
+      window.removeEventListener("keydown", escape, true);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!state) return;
+    const root = document.documentElement;
+    if (state.theme) root.dataset.theme = state.theme;
+    root.classList.toggle("dark", state.dark);
+    const style = document.createElement("style");
+    style.textContent = state.userThemeCss;
+    document.head.append(style);
+    applyFontSizeIncrease(state.fontSize);
+    return () => style.remove();
+  }, [state]);
+
+  useEffect(() => {
+    if (state) applyRemoteSharedColors(state.colors);
+  }, [state]);
+
+  useEffect(() => {
+    const element = content.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      void resizeQuickCapture(Math.ceil(element.getBoundingClientRect().height)).catch(reportError);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="h-dvh overflow-y-auto bg-card">
+      <main ref={content} className="space-y-3 border border-border p-4">
+        <header className="flex items-center justify-between gap-2">
+          <h1 className="text-sm font-semibold">Quick capture</h1>
+          <button
+            type="button"
+            aria-label="Close quick capture"
+            className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-muted"
+            onClick={hide}
+          >
+            <X className="size-4" />
+          </button>
+        </header>
+        {state ? (
+          <TaskComposer
+            key={draftKey}
+            categories={state.categories}
+            categoryColumn={false}
+            queueColumn={false}
+            milestoneColumn={false}
+            onSaved={() => {
+              hide();
+              setDraftKey((key) => key + 1);
+            }}
+            onSaveAndContinue={() => setDraftKey((key) => key + 1)}
+            onDraftChange={(draft) => {
+              hasDraft.current = draft;
+            }}
+            onCreatePending={() => undefined}
+            onCreateFailed={() => undefined}
+            onCancel={hide}
+            onCopyImage={(name) => void copyImage(name).catch(reportError)}
+          />
+        ) : (
+          <button
+            type="button"
+            className="text-sm text-muted-foreground underline"
+            onClick={() => void openMainFromQuickCapture().catch(reportError)}
+          >
+            Open Tasks to choose a home
+          </button>
+        )}
+      </main>
+      <TaskToaster />
+    </div>
+  );
+}

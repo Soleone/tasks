@@ -65,7 +65,11 @@ import { ButtonRow } from "@/components/variants/button-group";
 import { Tooltip, TooltipContent } from "@/components/variants/tooltip";
 import { TooltipTrigger } from "@/components/ui/tooltip";
 import { preventFocusSteal, useFocusNavigation, useFocusStack } from "@/navigation";
-import { keepSyncConflictVersion, selectMainWorkspace } from "@/platform/backendClient";
+import {
+  keepSyncConflictVersion,
+  selectMainWorkspace,
+  type TaskMutationResult,
+} from "@/platform/backendClient";
 import { APP_NAME } from "./backend/branding";
 import {
   readStoredFontSizeIncrease,
@@ -94,7 +98,8 @@ import {
   VIEW_PREFERENCES,
 } from "@/listViewPreferences";
 import { renameCategorySettings, useSharedSettings } from "@/platform/sharedSettings";
-import { isMobileApp } from "@/platform/runtime";
+import { isDesktopApp, isMobileApp } from "@/platform/runtime";
+import { pushQuickCaptureState, startQuickCaptureHost } from "@/platform/quickCaptureBridge";
 import { ariaShortcut, boundAction } from "@/keymap";
 import { BindingKbd } from "@/components/variants/kbd";
 import { THEME_STORAGE_KEY } from "@/theme/config";
@@ -393,7 +398,29 @@ export default function App({
   function closeComposer(): void {
     setComposer(null);
   }
-  useGlobalHotkeys(() => openCreate());
+  useGlobalHotkeys();
+  const quickCaptureState = useEffectEvent(() => ({
+    categories,
+    colors: sharedSettings.colors,
+    theme: document.documentElement.dataset.theme,
+    dark: document.documentElement.classList.contains("dark"),
+    userThemeCss: document.getElementById("user-themes")?.textContent ?? "",
+    fontSize: fontSizeIncrease,
+  }));
+  const quickCaptureSaved = useEffectEvent(({ task, operationId }: TaskMutationResult) => {
+    recordOperationUndo(operationId, [], [task], { createdTaskIds: [task.id] });
+    void refreshTasks();
+  });
+  useEffect(() => {
+    if (!isDesktopApp()) return;
+    return startQuickCaptureHost({
+      getState: () => quickCaptureState(),
+      onTaskCreated: (result) => quickCaptureSaved(result),
+    });
+  }, []);
+  useEffect(() => {
+    if (isDesktopApp()) void pushQuickCaptureState(quickCaptureState());
+  }, [categories, sharedSettings.colors, theme, fontSizeIncrease]);
   // Android: the launcher's New task shortcut, or something shared from another app. An editor
   // already open keeps the launch waiting rather than losing what was shared.
   const takeLaunch = useEffectEvent(() => {
