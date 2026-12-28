@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { addDays, localToday } from "@/backend/dueDate";
+import * as backendClient from "@/platform/backendClient";
 import { AppWorkspace } from "@/testing/appWorkspace";
 import { expectListFocused, expectRows, focusedTitleField, searchPicker } from "@/testing/taskList";
 
@@ -711,6 +712,48 @@ describe("rename", () => {
     await waitFor(async () => expect((await workspace.task(task.id)).tags).toEqual(["wrk"]));
     await expectRows([]);
     expect(localStorage.getItem("tasks.tagFilter")).toBe('["work"]');
+  });
+
+  test("filter.rename: shows saving status in the footer and finishes in the background if closed", async () => {
+    const task = await workspace.create("Slow rename", { tags: ["wrk"] });
+    const original = backendClient.renameClassification;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const spy = vi
+      .spyOn(backendClient, "renameClassification")
+      .mockImplementation(async (kind, from, to) => {
+        await gate;
+        return original(kind, from, to);
+      });
+    try {
+      const { user } = await workspace.render();
+      await user.keyboard("#");
+      await screen.findByRole("dialog");
+      await searchPicker(user, "wrk");
+      await user.keyboard(ctrlR);
+      await waitFor(() => expect(renameField().value).toBe("wrk"));
+      await user.keyboard("work{Enter}");
+
+      await waitFor(() => expect(hint()).toBe("Renaming #wrk to #work…"));
+      expect(renameField().readOnly).toBe(true);
+
+      // Escape while saving closes the picker instead of blocking, and hands off to a loading toast.
+      await user.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog", { name: "Filter by tags" })).toBeNull(),
+      );
+      expect(await screen.findAllByText("Renaming #wrk to #work…")).not.toHaveLength(0);
+
+      release();
+      expect(await screen.findAllByText("Renamed #wrk to #work · 1 task")).not.toHaveLength(0);
+      await waitFor(() => expect(screen.queryByText("Renaming #wrk to #work…")).toBeNull());
+      expect((await workspace.task(task.id)).tags).toEqual(["work"]);
+    } finally {
+      release();
+      spy.mockRestore();
+    }
   });
 });
 

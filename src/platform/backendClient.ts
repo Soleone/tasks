@@ -91,7 +91,7 @@ export type TaskListResult = {
   offset: number;
   workspaceRevision: number;
 };
-export type TaskListFilters = {
+type TaskListFilters = {
   priority?: TaskPriority;
   tags?: string[];
   search?: string;

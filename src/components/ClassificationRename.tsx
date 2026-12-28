@@ -1,6 +1,16 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { Loader2 } from "lucide-react";
 import type { ClassificationOption } from "./taskView";
 import { KeyHintButton } from "@/components/variants/button";
+import { showTaskToast } from "@/components/TaskToaster";
+import { toast } from "@/components/ui/toast";
 import { modKey } from "@/platform/runtime";
 import { renameClassification, type RenameResult } from "@/platform/backendClient";
 import { useLoadOnOpen } from "./useLoadOnOpen";
@@ -41,6 +51,7 @@ export function useClassificationRename({
   kind,
   load,
   searchInput,
+  onClose,
   onRenamed,
 }: {
   open: boolean;
@@ -48,6 +59,7 @@ export function useClassificationRename({
   /** Must be stable, as for useLoadOnOpen. */
   load: () => Promise<ClassificationOption[]>;
   searchInput: RefObject<HTMLInputElement | null>;
+  onClose: () => void;
   onRenamed: (renamed: Renamed) => void;
 }) {
   // A new function reloads the options (see useLoadOnOpen).
@@ -57,7 +69,24 @@ export function useClassificationRename({
   const [highlight, setHighlight] = useState("");
   const [search, setSearch] = useState("");
   const results = useRef<HTMLDivElement>(null);
+  const mounted = useRef(true);
+  const inFlight = useRef<{ label: string; toastId: string | null } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      const flight = inFlight.current;
+      if (flight && !flight.toastId) {
+        flight.toastId = toast.add({
+          title: flight.label,
+          data: { icon: Loader2, spin: true },
+          timeout: 0,
+        });
+      }
+    };
+  }, []);
   // The new name to highlight once the reloaded options hold it.
   const [follow, setFollow] = useState<string | null>(null);
   if (follow !== null && !loading && options.some((option) => itemValue(option) === follow)) {
@@ -88,17 +117,30 @@ export function useClassificationRename({
   async function save(): Promise<void> {
     if (!draft || draft.saving || draft.to === draft.from || !SLUG.test(draft.to)) return;
     const { from, to } = draft;
+    const flight = {
+      label: `Renaming ${marker}${from} to ${marker}${to}…`,
+      toastId: null as string | null,
+    };
+    inFlight.current = flight;
     update({ saving: true, failure: null });
     try {
       const result = await renameClassification(kind, from, to);
-      // Clear the search so the new name shows, highlighted.
-      setSearch("");
-      setFollow(itemValue({ slug: to, label: to }));
-      setReload(() => () => load());
-      leave();
+      if (inFlight.current === flight) inFlight.current = null;
+      if (flight.toastId) toast.close(flight.toastId);
+      if (mounted.current) {
+        // Clear the search so the new name shows, highlighted.
+        setSearch("");
+        setFollow(itemValue({ slug: to, label: to }));
+        setReload(() => () => load());
+        leave();
+      }
       onRenamed({ from, to, ...result });
     } catch (caught) {
-      update({ saving: false, failure: caught instanceof Error ? caught.message : String(caught) });
+      if (inFlight.current === flight) inFlight.current = null;
+      if (flight.toastId) toast.close(flight.toastId);
+      const message = caught instanceof Error ? caught.message : String(caught);
+      if (mounted.current) update({ saving: false, failure: message });
+      else showTaskToast(message);
     }
   }
 
@@ -109,7 +151,10 @@ export function useClassificationRename({
     if (isRenameKey(event) || event.key === "Enter" || event.key === "Escape")
       event.preventDefault();
     if (event.key === "Enter") void save();
-    if (event.key === "Escape" && !draft?.saving) leave();
+    if (event.key === "Escape") {
+      if (draft?.saving) onClose();
+      else leave();
+    }
   }
 
   return {
@@ -149,7 +194,7 @@ export function useClassificationRename({
           }}
           aria-label={`Rename ${marker}${draft.from}`}
           aria-describedby="classification-rename-hint"
-          className="-my-0.5 -ml-1.5 h-6 w-full min-w-0 flex-1 rounded-sm bg-background px-1.5 font-medium outline-1 outline-ring"
+          className={`-my-0.5 -ml-1.5 h-6 w-full min-w-0 flex-1 rounded-sm bg-background px-1.5 font-medium outline-1 outline-ring${draft.saving ? " opacity-70" : ""}`}
           value={draft.to}
           readOnly={draft.saving}
           spellCheck={false}
@@ -167,9 +212,12 @@ export function useClassificationRename({
     footer: draft ? (
       <div
         id="classification-rename-hint"
-        role={draft.failure ? "alert" : undefined}
+        role={draft.failure ? "alert" : draft.saving ? "status" : undefined}
         className="flex min-h-9 items-center gap-2 border-t px-3.5 py-1.5 text-xs text-muted-foreground"
       >
+        {draft.saving ? (
+          <Loader2 aria-hidden="true" className="size-3.5 shrink-0 animate-spin" />
+        ) : null}
         {hint(draft, marker, options)}
         {draft.failure ? (
           <KeyHintButton onClick={() => void save()} className="ml-auto">
@@ -191,6 +239,7 @@ export function useClassificationRename({
 function hint(draft: Draft, marker: string, options: ClassificationOption[]): string {
   const { from, to } = draft;
   const target = options.find((option) => option.slug === to);
+  if (draft.saving) return `Renaming ${marker}${from} to ${marker}${to}…`;
   if (draft.failure) return draft.failure;
   if (draft.refused) return "Use letters, digits, - and _.";
   if (!to || to === from) return `Type a new name for ${marker}${from}.`;

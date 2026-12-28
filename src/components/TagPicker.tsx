@@ -40,6 +40,7 @@ export function TagPicker({
     kind: "tag",
     load: loadTags,
     searchInput,
+    onClose,
     onRenamed,
   });
   const { options: tags, loading, error } = rename;

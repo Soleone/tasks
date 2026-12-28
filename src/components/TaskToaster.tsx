@@ -14,7 +14,12 @@ import {
   useToastManager,
 } from "@/components/ui/toast";
 
-export type TaskToastData = { icon?: LucideIcon; completion?: boolean; priority?: TaskPriority };
+export type TaskToastData = {
+  icon?: LucideIcon;
+  completion?: boolean;
+  spin?: boolean;
+  priority?: TaskPriority;
+};
 
 const TOAST_TIMEOUT_MS = 3000;
 
@@ -53,7 +58,11 @@ function TaskToastList() {
             <Icon
               aria-hidden="true"
               className={
-                item.data?.completion ? "size-4 shrink-0 task-completion-icon" : "size-4 shrink-0"
+                item.data?.completion
+                  ? "size-4 shrink-0 task-completion-icon"
+                  : item.data?.spin
+                    ? "size-4 shrink-0 animate-spin"
+                    : "size-4 shrink-0"
               }
             />
           ) : null}

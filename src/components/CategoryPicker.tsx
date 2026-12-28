@@ -35,6 +35,7 @@ export function CategoryPicker({
     kind: "category",
     load: loadCategories,
     searchInput,
+    onClose,
     onRenamed,
   });
   const { options: categories, loading, error } = rename;
