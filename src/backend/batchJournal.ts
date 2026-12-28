@@ -1,9 +1,14 @@
-import { existsSync, renameSync, unlinkSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, renameSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { canonicalJson } from "./canonicalJson.js";
 import { CommandError } from "./errors.js";
 import { parseCanonicalJson } from "./strictJson.js";
-import { readCanonicalRoot, readRegularFile, exactHash } from "./canonicalReader.js";
+import {
+  isTransferTemporary,
+  readCanonicalRoot,
+  readRegularFile,
+  exactHash,
+} from "./canonicalReader.js";
 import type { CanonicalSnapshot, FileObservation } from "./canonicalReader.js";
 import {
   localDomain,
@@ -76,11 +81,9 @@ export function parseBatchIntent(value: unknown, root: RootBinding): BatchIntent
       !Array.isArray(intent.guards)
     )
       conflict();
-    if (
-      new Set(intent.guards.map((guard) => guard.relativePath)).size !== intent.guards.length ||
-      !intent.guards.some((guard) => guard.relativePath === "workspace.json")
-    )
-      conflict();
+    const fileByTaskId = new Map(intent.files.map((file) => [file.taskId, file]));
+    const guardByPath = new Map(intent.guards.map((guard) => [guard.relativePath, guard]));
+    if (guardByPath.size !== intent.guards.length || !guardByPath.has("workspace.json")) conflict();
     for (const guard of intent.guards) {
       if (
         (guard.relativePath !== "workspace.json" && !taskFilePath.test(guard.relativePath)) ||
@@ -89,10 +92,13 @@ export function parseBatchIntent(value: unknown, root: RootBinding): BatchIntent
         conflict();
       if (
         /^tasks\/[A-Za-z0-9_-]+\.json$/.test(guard.relativePath) &&
-        !intent.files.some((file) => guard.relativePath === `tasks/${file.taskId}.json`)
+        !fileByTaskId.has(guard.relativePath.slice("tasks/".length, -".json".length))
       )
         conflict();
     }
+    const guardLowerStems = new Set(
+      intent.guards.map((guard) => path.basename(guard.relativePath).split(".")[0].toLowerCase()),
+    );
     for (const file of intent.files) {
       if (file.beforeBytes === null && file.nextBytes === null) conflict();
       for (const bytes of [file.beforeBytes, file.nextBytes]) {
@@ -104,16 +110,9 @@ export function parseBatchIntent(value: unknown, root: RootBinding): BatchIntent
       const beforeBytes = file.beforeBytes;
       if (
         beforeBytes === null
-          ? intent.guards.some(
-              (guard) =>
-                path.basename(guard.relativePath).split(".")[0].toLowerCase() ===
-                file.taskId.toLowerCase(),
-            )
-          : !intent.guards.some(
-              (guard) =>
-                guard.relativePath === `tasks/${file.taskId}.json` &&
-                guard.sha256 === exactHash(Buffer.from(beforeBytes, "base64")),
-            )
+          ? guardLowerStems.has(file.taskId.toLowerCase())
+          : guardByPath.get(`tasks/${file.taskId}.json`)?.sha256 !==
+            exactHash(Buffer.from(beforeBytes, "base64"))
       )
         conflict();
       if (
@@ -131,17 +130,16 @@ export function parseBatchIntent(value: unknown, root: RootBinding): BatchIntent
     }
     const parsed = { ...intent, request };
     const plan = batchIntentPlan(parsed);
-    if (
-      plan.affectedIds.length === 0 ||
-      plan.tasks.some((task) => !intent.files.some((file) => file.taskId === task.id))
-    )
+    const plannedById = new Map(plan.tasks.map((task) => [task.id, task]));
+    const removedIds = new Set(plan.removedIds);
+    if (plan.affectedIds.length === 0 || plan.tasks.some((task) => !fileByTaskId.has(task.id)))
       conflict();
     for (const file of intent.files) {
-      const next = plan.tasks.find((task) => task.id === file.taskId);
+      const next = plannedById.get(file.taskId);
       if (!next) {
         if (
           file.nextBytes !== null ||
-          !plan.removedIds.includes(file.taskId) ||
+          !removedIds.has(file.taskId) ||
           intent.guards.some((guard) =>
             guard.relativePath.startsWith(`tasks/${file.taskId}.sync-conflict-`),
           )
@@ -232,9 +230,10 @@ export function guardBatch(intent: BatchIntent, recovery: boolean): CanonicalSna
       fail("STALE_SCOPE");
     const actual = new Map(snapshot.files.map((file) => [file.relativePath, file.sha256]));
     const plans = new Map(intent.files.map((file) => [`tasks/${file.taskId}.json`, file]));
+    const guardPaths = new Set(intent.guards.map((guard) => guard.relativePath));
     if (
       [...actual].some(([name, hash]) => {
-        if (intent.guards.some((guard) => guard.relativePath === name)) return false;
+        if (guardPaths.has(name)) return false;
         const added = plans.get(name);
         return !(
           recovery &&
@@ -277,48 +276,75 @@ export function guardBatch(intent: BatchIntent, recovery: boolean): CanonicalSna
   }
 }
 
-/** `observed` is the caller's latest guard of this intent; each replacement is guarded again. */
+function guardReplacement(
+  tasksDirectory: string,
+  expectedNames: Set<string>,
+  file: BatchFile,
+  target: string,
+): void {
+  try {
+    const names = readdirSync(tasksDirectory).filter((name) => !isTransferTemporary(name));
+    if (names.length !== expectedNames.size || names.some((name) => !expectedNames.has(name)))
+      conflict();
+    if (file.beforeBytes === null) {
+      if (lstatSync(target, { throwIfNoEntry: false })) conflict();
+    } else if (!readRegularFile(target).equals(Buffer.from(file.beforeBytes, "base64"))) {
+      conflict();
+    }
+  } catch {
+    conflict();
+  }
+}
+
+/** `observed` is the caller's latest guard of this intent; each replacement guards its file and sibling set. */
 export function applyBatchJournal(
   intent: BatchIntent,
   observed: CanonicalSnapshot,
 ): CanonicalSnapshot {
-  let snapshot = observed;
+  const tasksDirectory = path.join(intent.root.rootPath, "tasks");
+  const actualByPath = new Map(observed.files.map((file) => [file.relativePath, file.sha256]));
+  const expectedNames = new Set(
+    observed.files
+      .filter((file) => file.relativePath.startsWith("tasks/"))
+      .map((file) => file.relativePath.slice("tasks/".length)),
+  );
+  let wrote = false;
   for (const [index, file] of intent.files.entries()) {
     if (file.beforeBytes === file.nextBytes) continue;
-    const actual = snapshot.files.find(
-      (actual) => actual.relativePath === `tasks/${file.taskId}.json`,
-    );
-    const target = path.join(intent.root.rootPath, "tasks", `${file.taskId}.json`);
+    const actualHash = actualByPath.get(`tasks/${file.taskId}.json`);
+    const target = path.join(tasksDirectory, `${file.taskId}.json`);
     if (
       file.nextBytes === null
-        ? !actual
-        : actual?.sha256 === exactHash(Buffer.from(file.nextBytes, "base64"))
+        ? actualHash === undefined
+        : actualHash === exactHash(Buffer.from(file.nextBytes, "base64"))
     ) {
       // Recognized effects may follow a crash before the original directory flush.
       syncDirectory(path.dirname(target));
       continue;
     }
     if (file.nextBytes === null) {
-      snapshot = guardBatch(intent, true);
+      guardReplacement(tasksDirectory, expectedNames, file, target);
       unlinkSync(target);
+      expectedNames.delete(`${file.taskId}.json`);
     } else {
       const temporary = stagePath(intent, index),
         next = Buffer.from(file.nextBytes, "base64");
       if (!existsSync(temporary)) writeDurableFile(temporary, next);
-      snapshot = guardBatch(intent, true);
+      guardReplacement(tasksDirectory, expectedNames, file, target);
       renameSync(temporary, target);
+      expectedNames.add(`${file.taskId}.json`);
     }
-    syncDirectory(path.dirname(target));
+    wrote = true;
   }
+  if (wrote) syncDirectory(tasksDirectory);
   const verified = guardBatch(intent, true);
+  const verifiedByPath = new Map(verified.files.map((file) => [file.relativePath, file.sha256]));
   for (const file of intent.files) {
-    const actual = verified.files.find(
-      (actual) => actual.relativePath === `tasks/${file.taskId}.json`,
-    );
+    const actualHash = verifiedByPath.get(`tasks/${file.taskId}.json`);
     if (
       file.nextBytes === null
-        ? actual !== undefined
-        : actual?.sha256 !== exactHash(Buffer.from(file.nextBytes, "base64"))
+        ? actualHash !== undefined
+        : actualHash !== exactHash(Buffer.from(file.nextBytes, "base64"))
     )
       conflict();
   }

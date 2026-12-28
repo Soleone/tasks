@@ -214,14 +214,13 @@ export function executeUndo(request: Request, rootPath: string, cachePath: strin
         return { writeContext: authority.writeContext, result };
       }
       requireUndoBudget(database, snapshot.tasks.length + restored.length);
+      const fileHashes = new Map(snapshot.files.map((file) => [file.relativePath, file.sha256]));
+      const plannedById = new Map(plan.tasks.map((task) => [task.id, task]));
       const files: BatchIntent["files"] = snapshot.tasks.map((task) => {
         const before = readRegularFile(path.join(root.rootPath, "tasks", `${task.id}.json`));
-        if (
-          exactHash(before) !==
-          snapshot.files.find((file) => file.relativePath === `tasks/${task.id}.json`)!.sha256
-        )
+        if (exactHash(before) !== fileHashes.get(`tasks/${task.id}.json`))
           throw new CommandError("STALE_FILE", "batch task changed before staging");
-        const next = plan.tasks.find((next) => next.id === task.id);
+        const next = plannedById.get(task.id);
         const nextBytes = !next
           ? null
           : JSON.stringify(next) === JSON.stringify(task)
