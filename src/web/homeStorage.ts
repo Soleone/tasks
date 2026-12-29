@@ -3,6 +3,17 @@ import type { HomeSnapshot } from "./homeSnapshot";
 const KEY = "home";
 
 let database: Promise<IDBDatabase> | null = null;
+let persistenceRequested = false;
+
+function requestPersistence(): void {
+  if (persistenceRequested) return;
+  persistenceRequested = true;
+  try {
+    void globalThis.navigator?.storage?.persist?.().catch(() => {});
+  } catch {
+    // Persistent storage is best-effort; unavailable or throwing APIs must not block saves.
+  }
+}
 
 async function store(mode: IDBTransactionMode): Promise<IDBObjectStore> {
   database ??= new Promise((resolve, reject) => {
@@ -28,4 +39,5 @@ export async function loadHome(): Promise<HomeSnapshot | undefined> {
 
 export async function saveHome(snapshot: HomeSnapshot): Promise<void> {
   await settle((await store("readwrite")).put(snapshot, KEY));
+  requestPersistence();
 }
