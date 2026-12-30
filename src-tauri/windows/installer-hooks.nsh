@@ -1,3 +1,5 @@
+!include "${__FILEDIR__}\install-folder.nsh"
+
 ; Uninstalling keeps Tasks' own app data whatever the confirm page's "Delete the application data"
 ; box says. It holds the pointer to the Tasks home, the window's size and position and, until the
 ; owner removes it, the data from before Tasks homes. The bundler has no setting to drop the box, and replacing its whole template
