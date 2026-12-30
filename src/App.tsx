@@ -401,6 +401,7 @@ export default function App({
   useGlobalHotkeys();
   const quickCaptureState = useEffectEvent(() => ({
     categories,
+    category: categoryFilter?.slug ?? null,
     colors: sharedSettings.colors,
     theme: document.documentElement.dataset.theme,
     dark: document.documentElement.classList.contains("dark"),
@@ -420,7 +421,7 @@ export default function App({
   }, []);
   useEffect(() => {
     if (isDesktopApp()) void pushQuickCaptureState(quickCaptureState());
-  }, [categories, sharedSettings.colors, theme, fontSizeIncrease]);
+  }, [categories, categoryFilter, sharedSettings.colors, theme, fontSizeIncrease]);
   // Android: the launcher's New task shortcut, or something shared from another app. An editor
   // already open keeps the launch waiting rather than losing what was shared.
   const takeLaunch = useEffectEvent(() => {

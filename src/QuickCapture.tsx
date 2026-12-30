@@ -23,18 +23,42 @@ function reportError(error: unknown): void {
 
 export default function QuickCapture() {
   const [state, setState] = useState<QuickCaptureState>();
-  const [draftKey, setDraftKey] = useState(0);
+  const [composer, setComposer] = useState<{ key: number; category: string | null }>({
+    key: 0,
+    category: null,
+  });
   const hasDraft = useRef(false);
+  const latestCategory = useRef<string | null>(null);
+  const resetOnState = useRef(false);
   const content = useRef<HTMLElement>(null);
 
   function hide() {
     void hideQuickCapture().catch(reportError);
   }
 
+  function resetComposer(category: string | null) {
+    hasDraft.current = false;
+    setComposer((current) => ({ key: current.key + 1, category }));
+  }
+
   useEffect(() => {
+    const applyState = (next: QuickCaptureState) => {
+      setState(next);
+      latestCategory.current = next.category;
+      const forceReset = resetOnState.current;
+      resetOnState.current = false;
+      if (!hasDraft.current) {
+        setComposer((current) =>
+          !forceReset && current.category === next.category
+            ? current
+            : { key: current.key + 1, category: next.category },
+        );
+      }
+    };
     const uninstall = installQuickCaptureBridge();
-    const stateListener = onQuickCaptureState(setState);
+    const stateListener = onQuickCaptureState(applyState);
     const openListener = onQuickCaptureOpen(() => {
+      if (!hasDraft.current) resetOnState.current = true;
       void requestQuickCaptureState().catch(reportError);
       if (!content.current?.contains(document.activeElement)) {
         content.current?.querySelector("input")?.focus();
@@ -106,16 +130,17 @@ export default function QuickCapture() {
         </header>
         {state ? (
           <TaskComposer
-            key={draftKey}
+            key={composer.key}
             categories={state.categories}
+            initialTitle={composer.category ? `@${composer.category}` : undefined}
             categoryColumn={false}
             queueColumn={false}
             milestoneColumn={false}
             onSaved={() => {
               hide();
-              setDraftKey((key) => key + 1);
+              resetComposer(latestCategory.current);
             }}
-            onSaveAndContinue={() => setDraftKey((key) => key + 1)}
+            onSaveAndContinue={() => resetComposer(latestCategory.current)}
             onDraftChange={(draft) => {
               hasDraft.current = draft;
             }}

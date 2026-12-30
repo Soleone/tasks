@@ -27,6 +27,7 @@ const EVENT_RPC_REPLY = "quick-capture:rpc-reply";
 
 export type QuickCaptureState = {
   categories: ClassificationOption[];
+  category: string | null;
   colors: Readonly<Record<string, Swatch>>;
   theme: string | undefined;
   dark: boolean;

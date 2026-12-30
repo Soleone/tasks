@@ -686,7 +686,8 @@ export function TaskComposer({
   const hasDraft =
     title.trim().length > 0 ||
     (description?.trim().length ?? 0) > 0 ||
-    classification.category !== null ||
+    (classification.category !== null &&
+      classification.category !== initialDraft.classification.category) ||
     classification.tags.length > 0 ||
     classification.due !== null ||
     images.attachments.length > 0 ||

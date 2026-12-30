@@ -7,9 +7,22 @@ import type { QuickCaptureState } from "@/platform/quickCaptureBridge";
 
 const native = vi.hoisted(() => ({
   invoke: vi.fn(async (_command: string) => undefined),
+  category: null as string | null,
   drafts: [] as unknown[],
   listeners: new Map<string, (event: { payload: unknown }) => void>(),
 }));
+
+function makeState(category: string | null): QuickCaptureState {
+  return {
+    categories: [],
+    category,
+    colors: {},
+    theme: undefined,
+    dark: false,
+    userThemeCss: "",
+    fontSize: 0,
+  };
+}
 
 vi.mock("@tauri-apps/api/core", async (original) => ({
   ...(await original<typeof import("@tauri-apps/api/core")>()),
@@ -29,14 +42,7 @@ vi.mock("@tauri-apps/api/event", () => ({
   emitTo: async (_target: string, event: string, payload: { id: string; draft: unknown }) => {
     if (event === "quick-capture:request-state") {
       native.listeners.get("quick-capture/quick-capture:state")?.({
-        payload: {
-          categories: [],
-          colors: {},
-          theme: undefined,
-          dark: false,
-          userThemeCss: "",
-          fontSize: 0,
-        } satisfies QuickCaptureState,
+        payload: makeState(native.category),
       });
     } else if (event === "quick-capture:rpc") {
       if (payload.draft) native.drafts.push(payload.draft);
@@ -48,6 +54,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 }));
 
 afterEach(() => {
+  native.category = null;
   native.drafts.length = 0;
   native.invoke.mockClear();
 });
@@ -108,4 +115,52 @@ test("platform.capture: header is a Tauri drag region while close stays clickabl
       .getByRole("button", { name: "Close quick capture" })
       .hasAttribute("data-tauri-drag-region"),
   ).toBe(false);
+});
+
+test("platform.capture: inherits the filtered category without blocking blur or clobbering a draft", async () => {
+  const user = userEvent.setup();
+  native.category = "work";
+  render(<QuickCapture />, { wrapper: TooltipProvider });
+
+  expect(await screen.findByRole("button", { name: "Remove category work" })).toBeTruthy();
+  fireEvent.blur(window);
+  expect(native.invoke).toHaveBeenCalledWith("quick_capture_hide");
+  native.invoke.mockClear();
+
+  // Filter changes while empty update the inherited pill.
+  native.category = "home";
+  await act(async () => {
+    native.listeners.get("quick-capture/quick-capture:state")?.({
+      payload: makeState("home"),
+    });
+  });
+  expect(screen.getByRole("button", { name: "Remove category home" })).toBeTruthy();
+
+  // Removing the inherited pill leaves the editor empty on blur, and reopening restores it.
+  await user.click(screen.getByRole("button", { name: "Remove category home" }));
+  fireEvent.blur(window);
+  expect(native.invoke).toHaveBeenCalledWith("quick_capture_hide");
+  await act(async () => {
+    native.listeners.get("quick-capture/quick-capture:open")?.({ payload: null });
+  });
+  expect(screen.getByRole("button", { name: "Remove category home" })).toBeTruthy();
+
+  // Typing a draft locks in the current category even if the main window changes filter.
+  const title = screen.getByRole<HTMLInputElement>("textbox", { name: "Title" });
+  await user.click(title);
+  await user.keyboard("Fix roof");
+  native.category = "errands";
+  await act(async () => {
+    native.listeners.get("quick-capture/quick-capture:state")?.({
+      payload: makeState("errands"),
+    });
+  });
+  expect(screen.getByRole("button", { name: "Remove category home" })).toBeTruthy();
+
+  // Shift+Enter saves with the draft's category, then resets to the new main-window filter.
+  await user.keyboard("{Shift>}{Enter}{/Shift}");
+  await waitFor(() =>
+    expect(native.drafts).toEqual([expect.objectContaining({ text: "@home Fix roof" })]),
+  );
+  expect(await screen.findByRole("button", { name: "Remove category errands" })).toBeTruthy();
 });
