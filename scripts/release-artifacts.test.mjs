@@ -54,18 +54,22 @@ function fixture(t) {
   return { directory, source, output };
 }
 
+const platforms = ["windows", "linux", "macos", "android"];
+
 function stageAll(source, output) {
-  for (const platform of ["windows", "linux", "macos", "android"]) {
+  for (const platform of platforms) {
     const result = run(platform, source, output);
     assert.equal(result.status, 0, result.stderr);
   }
 }
 
-test("release assets include every installer and one complete signed desktop updater manifest", (t) => {
+test("platforms published one by one end up in one signed desktop updater manifest", (t) => {
   const { source, output } = fixture(t);
   stageAll(source, output);
-  const result = run("manifest", output, tag);
-  assert.equal(result.status, 0, result.stderr);
+  for (const platform of platforms) {
+    const result = run("manifest", platform, output, tag);
+    assert.equal(result.status, 0, result.stderr);
+  }
   assert.deepEqual(
     readdirSync(output).sort(),
     [
@@ -124,10 +128,14 @@ for (const notes of ["### Bug Fixes\n\n* Keep release downloads complete.", ""])
       path.join(directory, "CHANGELOG.md"),
       `# Changelog\n\n## [${version}] (2026-10-31)\n\n${notes}\n\n## 0.0.0\n\nPrevious release notes.\n`,
     );
-    const result = spawnSync(process.execPath, [fixtureScript, "manifest", output, tag], {
-      encoding: "utf8",
-      env: { ...process.env, GITHUB_REPOSITORY: "example/tasks" },
-    });
+    const result = spawnSync(
+      process.execPath,
+      [fixtureScript, "manifest", "windows", output, tag],
+      {
+        encoding: "utf8",
+        env: { ...process.env, GITHUB_REPOSITORY: "example/tasks" },
+      },
+    );
     assert.equal(result.status, 0, result.stderr);
     const manifest = JSON.parse(readFileSync(path.join(output, "latest.json"), "utf8"));
     assert.equal(manifest.notes, notes);
@@ -140,35 +148,47 @@ test("a release tag must match the checked-out package version", (t) => {
   assert.equal(run("verify-tag", tag).status, 0);
   assert.notEqual(run("verify-tag", "v999.0.0").status, 0);
   stageAll(source, output);
-  const result = run("manifest", output, "v999.0.0");
+  const result = run("manifest", "windows", output, "v999.0.0");
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /does not match package.json/);
   assert.equal(existsSync(path.join(output, "latest.json")), false);
 });
 
-test("missing or empty platform assets and signatures cannot produce a release manifest", (t) => {
+test("a platform publishes without the others, but not with its own files missing or empty", (t) => {
   const { source, output } = fixture(t);
-  stageAll(source, output);
-  for (const file of [
-    apk,
-    dmg,
-    windows,
-    linux,
-    macUpdater,
-    `${windows}.sig`,
-    `${linux}.sig`,
-    `${macUpdater}.sig`,
-  ]) {
-    const destination = path.join(output, file);
-    const content = readFileSync(destination);
-    for (const empty of [false, true]) {
-      if (empty) writeFileSync(destination, "");
-      else rmSync(destination);
-      assert.notEqual(run("manifest", output, tag).status, 0, file);
-      assert.equal(existsSync(path.join(output, "latest.json")), false);
-      writeFileSync(destination, content);
+  const latest = path.join(output, "latest.json");
+  for (const [platform, files] of Object.entries({
+    windows: [windows, `${windows}.sig`],
+    linux: [linux, `${linux}.sig`],
+    macos: [dmg, macUpdater, `${macUpdater}.sig`],
+    android: [apk],
+  })) {
+    rmSync(output, { recursive: true, force: true });
+    assert.equal(run(platform, source, output).status, 0);
+    for (const file of files) {
+      const destination = path.join(output, file);
+      const content = readFileSync(destination);
+      for (const empty of [false, true]) {
+        if (empty) writeFileSync(destination, "");
+        else rmSync(destination);
+        assert.notEqual(run("manifest", platform, output, tag).status, 0, file);
+        assert.equal(existsSync(latest), false);
+        writeFileSync(destination, content);
+      }
     }
+    assert.equal(run("manifest", platform, output, tag).status, 0, platform);
   }
+});
+
+test("a published platform can be resumed but not replaced by a rebuild", (t) => {
+  const { source, output } = fixture(t);
+  assert.equal(run("windows", source, output).status, 0);
+  assert.equal(run("manifest", "windows", output, tag).status, 0);
+  assert.equal(run("manifest", "windows", output, tag).status, 0);
+  writeFileSync(path.join(output, `${windows}.sig`), "rebuilt-signature");
+  const result = run("manifest", "windows", output, tag);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Refusing to replace/);
 });
 
 test("an unsigned desktop build cannot be staged for upload", (t) => {

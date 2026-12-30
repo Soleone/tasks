@@ -1,4 +1,11 @@
-import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
@@ -44,17 +51,22 @@ function stage(platform, source, output) {
   }
 }
 
-function manifest(directory, tag) {
+/** Adds one platform to the release's latest.json, keeping the platforms published before it. */
+function manifest(platform, directory, tag) {
   verifyTag(tag);
   const repository = process.env.GITHUB_REPOSITORY;
   if (!repository || !/^[\w.-]+\/[\w.-]+$/.test(repository))
     throw new Error("Set GITHUB_REPOSITORY to the release's owner/repository.");
-  const platforms = {};
-  for (const file of Object.values(files).flat()) {
+  const latest = path.join(directory, "latest.json");
+  const platforms = existsSync(latest) ? JSON.parse(readFileSync(latest, "utf8")).platforms : {};
+  for (const file of files[platform]) {
     requireNonEmpty(path.join(directory, file.name));
     if (!file.target) continue;
     const signature = readFileSync(path.join(directory, `${file.name}.sig`), "utf8").trim();
     if (!signature) throw new Error(`Empty updater signature for ${file.name}.`);
+    // Resuming a failed upload brings the same build; a rebuild would replace what people installed.
+    if (platforms[file.target] && platforms[file.target].signature !== signature)
+      throw new Error(`Refusing to replace the published ${file.name}.`);
     platforms[file.target] = {
       signature,
       url: `https://github.com/${repository}/releases/download/${tag}/${file.name}`,
@@ -67,14 +79,14 @@ function manifest(directory, tag) {
   if (!section) throw new Error(`No changelog entry for ${version}.`);
   const notes = section.slice(section.indexOf("\n") + 1).trim();
   writeFileSync(
-    path.join(directory, "latest.json"),
+    latest,
     `${JSON.stringify({ version, notes, pub_date: new Date().toISOString(), platforms }, null, 2)}\n`,
   );
   writeFileSync(path.join(directory, "notes.md"), `${notes}\n`);
 }
 
-const [command, input, output] = process.argv.slice(2);
-if (command === "verify-tag") verifyTag(input);
-else if (command === "manifest") manifest(input, output);
-else if (Object.hasOwn(files, command)) stage(command, input, output);
+const [command, ...args] = process.argv.slice(2);
+if (command === "verify-tag") verifyTag(...args);
+else if (command === "manifest") manifest(...args);
+else if (Object.hasOwn(files, command)) stage(command, ...args);
 else throw new Error("Use verify-tag, windows, linux, macos, android or manifest.");

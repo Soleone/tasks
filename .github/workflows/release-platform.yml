@@ -1,0 +1,185 @@
+name: Release platform
+
+on:
+  workflow_call:
+    inputs:
+      platform:
+        description: windows, linux, macos or android
+        type: string
+        required: true
+      runner:
+        type: string
+        required: true
+      bundles:
+        description: Tauri bundles to build; Android has none
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: Build desktop app
+    if: inputs.platform != 'android'
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - name: Install Linux prerequisites
+        if: inputs.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev patchelf
+      - name: Set up native Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Check Apple Silicon runner
+        if: inputs.platform == 'macos'
+        run: |
+          test "$(uname -m)" = arm64
+          test "$(rustc --print host-tuple)" = aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: pnpm install --frozen-lockfile
+      - name: Build installer and signed updater
+        run: pnpm build:tauri --config src-tauri/tauri.release.conf.json --bundles "${{ inputs.bundles }}"
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: "-"
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "true"
+      - name: Verify Mac app and packaged backend
+        if: inputs.platform == 'macos'
+        run: |
+          app=src-tauri/target/release/bundle/macos/Tasks.app
+          codesign --verify --deep --strict --verbose=2 "$app"
+          lipo "$app/Contents/MacOS/tasks" -verify_arch arm64
+          lipo "$app/Contents/MacOS/tasks-cli" -verify_arch arm64
+          node scripts/check-sidecar.mjs "$app/Contents/MacOS/tasks-cli"
+      - name: Smoke-test desktop backend
+        if: inputs.platform != 'macos'
+        run: |
+          target="$(rustc --print host-tuple)"
+          extension=""
+          if [ "${{ inputs.platform }}" = windows ]; then extension=.exe; fi
+          node scripts/check-sidecar.mjs "src-tauri/binaries/tasks-cli-${target}${extension}"
+      - name: Collect release assets
+        run: node scripts/release-artifacts.mjs "${{ inputs.platform }}" src-tauri/target/release/bundle release-assets
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ inputs.platform }}
+          path: release-assets/*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  android:
+    name: Build Android
+    if: inputs.platform == 'android'
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;35.0.0 ndk;27.3.13750724"
+      - name: Set up Android Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-linux-android
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+          echo "DATA=$RUNNER_TEMP/tasks-release" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - name: Download verified Android Node runtime
+        run: node scripts/android-node.mjs
+      - run: pnpm install --frozen-lockfile
+      - name: Restore Android signing files
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PROPERTIES: ${{ secrets.ANDROID_KEYSTORE_PROPERTIES }}
+        run: |
+          umask 077
+          mkdir -p "$DATA/secrets/tasks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$DATA/secrets/tasks/android.jks"
+          printf '%s\n' "$ANDROID_KEYSTORE_PROPERTIES" > "$DATA/secrets/tasks/android.properties"
+      - run: pnpm build:android
+      - name: Collect release APK
+        run: node scripts/release-artifacts.mjs android src-tauri/gen/android/app/build/outputs/apk/universal/release release-assets
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-android
+          path: release-assets/*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+      - name: Remove signing files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/tasks-release"
+
+  publish:
+    name: Publish
+    needs: [desktop, android]
+    # One of the two builds is always skipped.
+    if: ${{ !cancelled() && !failure() }}
+    # Every platform adds its entry to the same latest.json, so they take turns.
+    concurrency:
+      group: publish-${{ github.ref }}
+      queue: max
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-${{ inputs.platform }}
+          path: release-assets
+      - name: Add this platform to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          assets="$(gh release view "$TAG" --json assets --jq '.assets[].name')" && exists=true || exists=false
+          if grep -qx latest.json <<< "$assets"; then
+            gh release download "$TAG" --pattern latest.json --dir release-assets
+          fi
+          node scripts/release-artifacts.mjs manifest "$PLATFORM" release-assets "$TAG"
+          if [ "$exists" = false ]; then
+            gh release create "$TAG" --verify-tag --draft --title "Tasks ${TAG#v}" --notes-file release-assets/notes.md
+          fi
+          # latest.json carries each signature, so the .sig files would only clutter the downloads.
+          rm -f release-assets/notes.md release-assets/*.sig
+          # latest.json goes last, so it never offers a download that isn't there yet.
+          gh release upload "$TAG" release-assets/Tasks-* --clobber
+          gh release upload "$TAG" release-assets/latest.json --clobber
+          # A slower older build must not displace a newer version as latest.
+          api="$(gh release view "$TAG" --json apiUrl --jq '.apiUrl')"
+          gh api --method PATCH "$api" -F draft=false -f make_latest=legacy --jq '.html_url'
