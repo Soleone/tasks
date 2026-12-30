@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.10.2](https://github.com/Soleone/tasks/compare/v0.10.1...v0.10.2) (2026-12-30)
+
+### Features
+
+* start quick capture with the filtered category ([ef28a99](https://github.com/Soleone/tasks/commit/ef28a99ddfd0b1c73e29b7d803410163af116874))
+
+### Bug Fixes
+
+* **web:** request persistent browser storage on first save ([66f9878](https://github.com/Soleone/tasks/commit/66f9878c44ddbab6ab39a68d567ba14b0f5605a3))
+
 ## [0.10.1](https://github.com/Soleone/tasks/compare/v0.10.0...v0.10.1) (2026-12-28)
 
 ### Features
