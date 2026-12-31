@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.3](https://github.com/Soleone/tasks/compare/v0.10.2...v0.10.3) (2026-12-31)
+
+### Bug Fixes
+
+* **desktop:** installer asks for admin permission or another folder ([26d1321](https://github.com/Soleone/tasks/commit/26d1321d1ec9a5e6298324116694f52f38dbf394))
+* match Quick capture composer behavior to the inline editor ([a29508d](https://github.com/Soleone/tasks/commit/a29508d2a520f39e49e5d0e3e092d1698d126b61))
+
 ## [0.10.2](https://github.com/Soleone/tasks/compare/v0.10.1...v0.10.2) (2026-12-30)
 
 ### Features
