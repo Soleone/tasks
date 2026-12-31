@@ -60,8 +60,9 @@ export default function QuickCapture() {
     const openListener = onQuickCaptureOpen(() => {
       if (!hasDraft.current) resetOnState.current = true;
       void requestQuickCaptureState().catch(reportError);
-      if (!content.current?.contains(document.activeElement)) {
-        content.current?.querySelector("input")?.focus();
+      const form = content.current?.querySelector("form");
+      if (form && !form.contains(document.activeElement)) {
+        form.querySelector("input")?.focus();
       }
     });
     void stateListener.then(requestQuickCaptureState).catch(reportError);
@@ -69,19 +70,26 @@ export default function QuickCapture() {
       if (!hasDraft.current) hide();
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.isComposing || event.keyCode === 229) return;
+      if (
+        event.defaultPrevented ||
+        event.key !== "Escape" ||
+        event.isComposing ||
+        event.keyCode === 229 ||
+        document.querySelector('[role="dialog"]')
+      )
+        return;
       event.preventDefault();
       event.stopPropagation();
       hide();
     };
     window.addEventListener("blur", blur);
-    window.addEventListener("keydown", escape, true);
+    window.addEventListener("keydown", escape);
     return () => {
       uninstall();
       void stateListener.then((stop) => stop());
       void openListener.then((stop) => stop());
       window.removeEventListener("blur", blur);
-      window.removeEventListener("keydown", escape, true);
+      window.removeEventListener("keydown", escape);
     };
   }, []);
 
@@ -147,7 +155,12 @@ export default function QuickCapture() {
             onCreatePending={() => undefined}
             onCreateFailed={() => undefined}
             onCancel={hide}
-            onCopyImage={(name) => void copyImage(name).catch(reportError)}
+            onCopyImage={(name) =>
+              void copyImage(name).then(
+                () => toast.add({ title: "Image copied to clipboard" }),
+                reportError,
+              )
+            }
           />
         ) : (
           <button

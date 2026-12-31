@@ -500,13 +500,14 @@ export function TaskComposer({
       if (!pending) titleInput.current?.focus();
     } else if (
       event.key === "Enter" &&
-      !event.shiftKey &&
+      (!event.shiftKey || onSaveAndContinue !== undefined) &&
       !event.ctrlKey &&
       !event.metaKey &&
       !event.altKey &&
       !event.repeat
     ) {
       event.preventDefault();
+      keepOpenOnSave.current = event.shiftKey && onSaveAndContinue !== undefined;
       event.currentTarget.closest("form")?.requestSubmit();
     }
   }
@@ -555,7 +556,7 @@ export function TaskComposer({
       if (event.key === "Enter") event.preventDefault();
       return;
     }
-    if (!(onSaveAndContinue && event.key === "Enter") && handleSuggestionKeyDown(event)) return;
+    if (handleSuggestionKeyDown(event)) return;
     const input = event.currentTarget;
     const lifted = lastLift.current;
     if (
@@ -580,9 +581,8 @@ export function TaskComposer({
       return;
     }
     if (event.key === "Escape") {
-      if (pending) return;
       event.preventDefault();
-      onCancel();
+      if (!pending) onCancel();
       return;
     }
     if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -805,6 +805,7 @@ export function TaskComposer({
               key={dueChoice ?? "none"}
               choice={dueChoice}
               current={classification.due}
+              fullMonth={onSaveAndContinue !== undefined}
               onPick={(due) => chooseSuggestion(suggestion, due)}
             />
           ) : null}

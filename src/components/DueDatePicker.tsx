@@ -39,15 +39,19 @@ function StripWeek({ week, ...props }: WeekProps): ReactElement {
 export function DueDatePicker({
   choice,
   current,
+  fullMonth = false,
   onPick,
 }: {
   choice: string | null;
   current: string | null;
+  /** Keeps the full month in windows that grow to fit their content, such as Quick capture. */
+  fullMonth?: boolean;
   onPick: (due: string) => void;
 }): ReactElement {
   const today = localToday();
   const focus = choice ?? today;
-  const strip = useSyncExternalStore(subscribeShortWindow, isShortWindow);
+  const shortWindow = useSyncExternalStore(subscribeShortWindow, isShortWindow);
+  const strip = !fullMonth && shortWindow;
   return (
     <div
       role="group"
